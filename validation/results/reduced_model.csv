@@ -1,0 +1,8 @@
+initial SOC,C-rate (positive on charge),voltage RMSE [mV],voltage max error [mV],plating potential max error [mV],temperature max error [K]
+0.9,-0.1,0.1,0.4,0.2,0.0
+0.9,-1,4.6,5.2,2.7,0.62
+0.9,-2,18.4,29.8,7.6,3.31
+0.2,0.1,0.2,0.2,0.2,0.0
+0.2,0.5,2.0,2.3,2.3,0.11
+0.2,1,5.7,7.7,6.1,0.56
+0.2,2,20.5,31.1,20.7,2.75

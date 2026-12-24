@@ -1,0 +1,9 @@
+item,value
+platform,Linux-6.18.44-fc-v4990-x86_64-with-glibc2.39
+CPU,Intel(R) Xeon(R) Processor @ 2.10GHz
+Python,3.12.3
+compiler,gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+casadi,3.8.1
+numpy,2.5.5
+pybamm,26.12.1.0
+scipy,1.18.1

@@ -1,0 +1,6 @@
+__pycache__/
+*.egg-info/
+acados_generated_code/
+.pytest_cache/
+.ruff_cache/
+dist/

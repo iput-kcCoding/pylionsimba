@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pylionsimba"
+version = "0.1.0"
+description = "Python port of the LIONSIMBA Li-ion battery toolbox, built on CasADi and PyBaMM"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "LICENSE-LIONSIMBA"]
+dependencies = [
+    "casadi>=3.6.7",
+    "numpy>=2.0",
+    "pybamm>=26.9",
+    "scipy>=1.13",
+]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.8"]
+dev = ["matplotlib>=3.8", "pytest>=8", "ruff>=0.9"]
+
+[project.entry-points."pybamm_parameter_sets"]
+Torchio2016 = "pylionsimba.parameters.Torchio2016:get_parameter_values"
+Torchio2016_isothermal = "pylionsimba.parameters.Torchio2016_isothermal:get_parameter_values"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pylionsimba"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["integration: long simulations and cross-code comparisons"]
+
+# Lint rules follow PyBaMM's repository configuration.
+[tool.ruff]
+target-version = "py311"
+extend-exclude = ["__init__.py"]
+
+[tool.ruff.lint]
+extend-select = ["B", "I", "RUF", "UP", "YTT", "TID252", "S", "T20", "PT027", "PT009"]
+ignore = ["E741", "RUF012", "SIM108", "RET504", "RET505", "RET506", "B018", "RUF002", "S603", "S607", "N999"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["T20", "S"]
+"examples/*" = ["T20"]
+"validation/*" = ["T20", "S"]

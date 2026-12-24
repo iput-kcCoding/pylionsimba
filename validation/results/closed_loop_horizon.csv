@@ -1,0 +1,3 @@
+changed,charging time [min],final plant SOC,max voltage [V],max temperature [K],min plating potential [mV],max SOC error after 200 s,solve time mean [ms],solve time p99 [ms],solve time max [ms],failed solves
+{'horizon': 5},22.0,0.833,4.1076,308.15,43.5,0.047,2.44,3.75,3.77,0
+{'horizon': 30},22.3,0.827,4.1007,308.15,42.9,0.047,13.53,18.19,18.26,0
