@@ -1,0 +1,4 @@
+changed,charging time [min],final plant SOC,max voltage [V],max temperature [K],min plating potential [mV],max SOC error after 200 s,solve time mean [ms],solve time p99 [ms],solve time max [ms],failed solves
+{'diffusivity_scale': 0.7},22.3,0.828,4.1003,308.15,42.9,0.047,6.3,7.68,8.77,0
+{'diffusivity_scale': 1.4},22.3,0.828,4.1,308.15,43.1,0.048,8.11,8.5,8.6,0
+{'guessed_soc': 0.2},22.3,0.818,4.0923,308.1,44.1,0.021,6.99,9.34,9.48,0

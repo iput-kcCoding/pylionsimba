@@ -1,0 +1,16 @@
+parameter set,thermal,current density [A.m-2],nodes per layer,voltage RMSE [mV],voltage max error [mV],temperature max error [K]
+Torchio2016,isothermal,-30.0,20,2.84,2.89,0.0
+Torchio2016,isothermal,-30.0,40,1.4,1.41,0.0
+Torchio2016,isothermal,-30.0,80,0.69,0.69,0.0
+Torchio2016,x-full,-30.0,20,2.45,2.76,0.176
+Torchio2016,x-full,-30.0,40,1.21,1.38,0.088
+Torchio2016,x-full,-30.0,80,0.6,0.69,0.044
+Torchio2016,x-full,58.0,20,3.55,5.29,0.608
+Torchio2016,x-full,58.0,40,1.74,2.63,0.319
+Torchio2016,x-full,58.0,80,0.86,1.31,0.164
+Chen2020,isothermal,-20.0,20,0.28,0.38,0.0
+Chen2020,isothermal,-20.0,40,0.14,0.24,0.0
+Chen2020,isothermal,-20.0,80,0.07,0.17,0.0
+Torchio2016_isothermal,isothermal,-30.0,20,16.26,16.3,0.0
+Torchio2016_isothermal,isothermal,-30.0,40,8.14,8.16,0.0
+Torchio2016_isothermal,isothermal,-30.0,80,4.07,4.08,0.0

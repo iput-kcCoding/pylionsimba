@@ -1,0 +1,16 @@
+# Versions behind the results in validation/results. acados is built from source.
+name: pylionsimba
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - casadi==3.8.1
+      - matplotlib==3.11.2
+      - numpy==2.5.5
+      - pybamm==26.12.1.0
+      - pybammsolvers==0.14.1
+      - pytest
+      - scipy==1.18.1
+      - -e .
