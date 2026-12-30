@@ -4,9 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 FIGURES = Path(__file__).resolve().parent / "figures"
@@ -15,17 +12,18 @@ STYLES = (("#0072B2", "-"), ("#D55E00", "--"), ("#009E73", "-."))
 TEXT = "#333333"
 
 
-def plot_panels(panels, name, xlabel="Time [min]"):
+def plot_panels(panels, name=None, xlabel="Time [min]"):
     """
-    Save stacked panels as PDF and PNG.
+    Draw stacked panels, and save them as PDF and PNG if a name is given.
 
     Parameters
     ----------
     panels : list of tuple
         ``(ylabel, curves)`` or ``(ylabel, curves, limit)`` per panel, where ``curves``
         maps a label to ``(x, y)`` and ``limit`` draws a horizontal line.
-    name : str
-        File name without extension.
+    name : str, optional
+        File name without extension. Without it the figure stays open, so that a
+        notebook shows it.
     xlabel : str, optional
         Label of the shared horizontal axis.
     """
@@ -57,6 +55,8 @@ def plot_panels(panels, name, xlabel="Time [min]"):
     handles, labels = axes[0, 0].get_legend_handles_labels()
     if len(labels) > 1:
         fig.legend(handles, labels, loc="outside upper center", ncols=3, frameon=False)
+    if name is None:
+        return
     FIGURES.mkdir(exist_ok=True)
     for extension in ("pdf", "png"):
         fig.savefig(FIGURES / f"{name}.{extension}", dpi=200)
