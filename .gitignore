@@ -4,3 +4,4 @@ acados_generated_code/
 .pytest_cache/
 .ruff_cache/
 dist/
+.ipynb_checkpoints/
