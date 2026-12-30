@@ -60,7 +60,13 @@ defects**. One of them makes the irreversible heat more than twice too large. Se
 
 ## Examples
 
-Scripts in `examples/` save figures to `examples/figures/`.
+Scripts in `examples/` save figures to `examples/figures/`. Every script has a notebook of
+the same name with the same steps, explanations and stored output:
+
+```bash
+pip install -e ".[notebook]"   # not needed with environment.yml
+jupyter lab examples
+```
 
 | Script | LIONSIMBA example |
 |---|---|
