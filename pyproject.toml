@@ -61,7 +61,7 @@ packages = ["src/pylionsimba"]
 
 [tool.hatch.build.targets.sdist]
 # Notebooks and figures are large and stay in the repository
-exclude = ["/.github", "/examples/*.ipynb", "/examples/figures", "*.zip"]
+exclude = ["/.github", "/examples/*.ipynb", "/examples/figures"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
