@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.0
+
+First public release.
+
+- P2D model of LIONSIMBA in CasADi: x-resolved or lumped heat, three particle models, SEI
+  growth and series packs.
+- Current, power and voltage control, piecewise profiles and feedback laws.
+- LIONSIMBA cell as the PyBaMM parameter set `Torchio2016`, and PyBaMM parameter sets in
+  the LIONSIMBA model.
+- Reduced model, extended Kalman filter and nonlinear MPC with IPOPT or acados for fast
+  charging, and export of C code.
+- Eleven examples, as scripts and as notebooks.

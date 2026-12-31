@@ -4,6 +4,7 @@ Python port of [LIONSIMBA](https://github.com/lionsimbatoolbox/LIONSIMBA), the M
 toolbox for P2D (Doyle-Fuller-Newman) simulation of Li-ion cells. Equations are written in
 CasADi, parameters are PyBaMM `ParameterValues`, and a reduced model derived from the same
 parameters supports state estimation and model predictive control with IPOPT or acados.
+The port is independent: it is not maintained or endorsed by the authors of LIONSIMBA.
 
 - **P2D model:** x-resolved or lumped heat, three particle models, SEI growth, series packs
 - **Control inputs:** current, power, voltage, piecewise profiles and feedback laws
@@ -16,6 +17,12 @@ parameters supports state estimation and model predictive control with IPOPT or 
 > from the positive to the negative collector. PyBaMM uses the opposite of both.
 
 ## Install
+
+```bash
+pip install "pylionsimba[plot]"
+```
+
+Python 3.11 or later is needed. For development, from a copy of the repository:
 
 ```bash
 conda env create -f environment.yml   # pinned versions, or: pip install -e ".[dev]"
@@ -56,7 +63,7 @@ current_density = controller.solve(estimator.x).current_density
 
 `"MATLAB quirks": "true"` is the default and reproduces the toolbox, **including five
 defects**. One of them makes the irreversible heat more than twice too large. See
-[docs/porting_notes.md](docs/porting_notes.md), which also maps MATLAB names to Python.
+[docs/porting_notes.md](https://github.com/iput-kcCoding/pylionsimba/blob/main/docs/porting_notes.md), which also maps MATLAB names to Python.
 
 ## Examples
 
@@ -156,8 +163,19 @@ execution time on hardware is not measured, and the size of an acados solver is 
 - The default SEI parameters of LIONSIMBA give negligible growth.
 - Voltage control is available for single cells only.
 
+## Citation
+
+`CITATION.cff` holds the data to cite this package. Please cite the paper behind LIONSIMBA
+too: M. Torchio, L. Magni, R. B. Gopaluni, R. D. Braatz and D. M. Raimondo, Journal of The
+Electrochemical Society 163(7), A1192-A1205, 2016,
+[doi:10.1149/2.0291607jes](https://doi.org/10.1149/2.0291607jes).
+
+## Development
+
+The port, its tests and its documentation were developed with the assistance of an AI model
+(Claude, Anthropic).
+
 ## License
 
 MIT, see `LICENSE`. This package is derived from LIONSIMBA (MIT, `LICENSE-LIONSIMBA`).
-Please cite the paper by Torchio et al. named in the docstring of `LIONSIMBA`.
 PyBaMM, CasADi and acados are dependencies and no code of them is included.
