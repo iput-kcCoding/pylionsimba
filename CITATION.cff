@@ -1,0 +1,47 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it and the LIONSIMBA paper listed in the references.
+title: "pylionsimba: P2D simulation, estimation and control of lithium-ion cells in Python"
+type: software
+version: 0.1.0
+license: MIT
+repository-code: https://github.com/iput-kcCoding/pylionsimba
+abstract: >-
+  Python port of LIONSIMBA, the MATLAB toolbox for P2D simulation of lithium-ion cells,
+  built on CasADi and PyBaMM. A reduced model derived from the same parameters supports
+  state estimation and nonlinear model predictive control.
+keywords:
+  - lithium-ion battery
+  - Doyle-Fuller-Newman model
+  - battery management system
+  - model predictive control
+  - state estimation
+authors:
+  - family-names: Kasiyanto
+    given-names: Iput
+references:
+  - type: article
+    title: "LIONSIMBA: A Matlab Framework Based on a Finite Volume Model Suitable for Li-Ion Battery Design, Simulation, and Control"
+    authors:
+      - family-names: Torchio
+        given-names: Marcello
+      - family-names: Magni
+        given-names: Lalo
+      - family-names: Gopaluni
+        given-names: R. Bhushan
+      - family-names: Braatz
+        given-names: Richard D.
+      - family-names: Raimondo
+        given-names: Davide M.
+    journal: Journal of The Electrochemical Society
+    volume: 163
+    issue: 7
+    start: A1192
+    end: A1205
+    year: 2016
+    doi: 10.1149/2.0291607jes
+  - type: software
+    title: LIONSIMBA
+    authors:
+      - name: LIONSIMBA contributors
+    repository-code: https://github.com/lionsimbatoolbox/LIONSIMBA
+    license: MIT
