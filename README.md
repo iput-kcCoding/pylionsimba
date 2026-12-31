@@ -1,5 +1,8 @@
 # pyLIONSIMBA
 
+[![PyPI](https://img.shields.io/pypi/v/pylionsimba)](https://pypi.org/project/pylionsimba/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25823929.svg)](https://doi.org/10.5281/zenodo.25823929)
+
 Python port of [LIONSIMBA](https://github.com/lionsimbatoolbox/LIONSIMBA), the MATLAB
 toolbox for P2D (Doyle-Fuller-Newman) simulation of Li-ion cells. Equations are written in
 CasADi, parameters are PyBaMM `ParameterValues`, and a reduced model derived from the same
@@ -165,9 +168,11 @@ execution time on hardware is not measured, and the size of an acados solver is 
 
 ## Citation
 
-`CITATION.cff` holds the data to cite this package. Please cite the paper behind LIONSIMBA
-too: M. Torchio, L. Magni, R. B. Gopaluni, R. D. Braatz and D. M. Raimondo, Journal of The
-Electrochemical Society 163(7), A1192-A1205, 2016,
+`CITATION.cff` holds the data to cite this package. The DOI
+[10.5281/zenodo.25823929](https://doi.org/10.5281/zenodo.25823929) stands for all versions
+and leads to the latest one; Zenodo lists the DOI of each version. Please cite the paper
+behind LIONSIMBA too: M. Torchio, L. Magni, R. B. Gopaluni, R. D. Braatz and D. M.
+Raimondo, Journal of The Electrochemical Society 163(7), A1192-A1205, 2016,
 [doi:10.1149/2.0291607jes](https://doi.org/10.1149/2.0291607jes).
 
 ## Development
