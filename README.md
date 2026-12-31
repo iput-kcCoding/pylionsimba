@@ -170,9 +170,9 @@ execution time on hardware is not measured, and the size of an acados solver is 
 
 `CITATION.cff` holds the data to cite this package. The DOI
 [10.5281/zenodo.25823929](https://doi.org/10.5281/zenodo.25823929) stands for all versions
-and leads to the latest one; Zenodo lists the DOI of each version. Please cite the paper behind LIONSIMBA
-too: M. Torchio, L. Magni, R. B. Gopaluni, R. D. Braatz and D. M. Raimondo, Journal of The
-Electrochemical Society 163(7), A1192-A1205, 2016,
+and leads to the latest one; Zenodo lists the DOI of each version. Please cite the paper
+behind LIONSIMBA too: M. Torchio, L. Magni, R. B. Gopaluni, R. D. Braatz and D. M.
+Raimondo, Journal of The Electrochemical Society 163(7), A1192-A1205, 2016,
 [doi:10.1149/2.0291607jes](https://doi.org/10.1149/2.0291607jes).
 
 ## Development
