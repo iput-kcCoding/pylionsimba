@@ -4,8 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pylionsimba"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Python port of the LIONSIMBA Li-ion battery toolbox, built on CasADi and PyBaMM"
+authors = [{ name = "Iput Kasiyanto" }]
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -16,6 +17,32 @@ dependencies = [
     "pybamm>=26.9",
     "scipy>=1.13",
 ]
+keywords = [
+    "lithium-ion battery",
+    "P2D",
+    "Doyle-Fuller-Newman",
+    "battery management system",
+    "model predictive control",
+    "Kalman filter",
+    "PyBaMM",
+    "CasADi",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Chemistry",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+
+[project.urls]
+Repository = "https://github.com/iput-kcCoding/pylionsimba"
+Issues = "https://github.com/iput-kcCoding/pylionsimba/issues"
+Changelog = "https://github.com/iput-kcCoding/pylionsimba/blob/main/CHANGELOG.md"
+"Original toolbox" = "https://github.com/lionsimbatoolbox/LIONSIMBA"
 
 [project.optional-dependencies]
 plot = ["matplotlib>=3.8"]
@@ -26,8 +53,15 @@ dev = ["matplotlib>=3.8", "pytest>=8", "ruff>=0.9"]
 Torchio2016 = "pylionsimba.parameters.Torchio2016:get_parameter_values"
 Torchio2016_isothermal = "pylionsimba.parameters.Torchio2016_isothermal:get_parameter_values"
 
+[tool.hatch.version]
+path = "src/pylionsimba/_version.py"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/pylionsimba"]
+
+[tool.hatch.build.targets.sdist]
+# Notebooks and figures are large and stay in the repository
+exclude = ["/.github", "/examples/*.ipynb", "/examples/figures", "*.zip"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
