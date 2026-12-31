@@ -3,6 +3,8 @@ message: If you use this software, please cite it and the LIONSIMBA paper listed
 title: "pylionsimba: P2D simulation, estimation and control of lithium-ion cells in Python"
 type: software
 version: 0.1.0
+date-released: 2026-12-31
+doi: 10.5281/zenodo.25823929
 license: MIT
 repository-code: https://github.com/iput-kcCoding/pylionsimba
 abstract: >-
