@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `AcadosChargingController` works with acados after v0.5.5, where options for code
+  generation have moved.
+- Comparison with the original toolbox in MATLAB: voltages agree within 9 uV.
 - Manual and textbook as PDF, with LaTeX sources and the scripts behind all figures.
 
 ## 0.1.0

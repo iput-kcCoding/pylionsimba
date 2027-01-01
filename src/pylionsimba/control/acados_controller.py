@@ -67,7 +67,6 @@ class AcadosChargingController:
         ocp.solver_options.integrator_type = "DISCRETE"
         ocp.solver_options.hessian_approx = "GAUSS_NEWTON"
         ocp.solver_options.qp_solver = qp_solver
-        ocp.solver_options.ext_fun_compile_flags = compile_flags
         ocp.solver_options.qp_solver_iter_max = 200
         if real_time_iteration:
             ocp.solver_options.nlp_solver_type = "SQP_RTI"
@@ -76,13 +75,27 @@ class AcadosChargingController:
             ocp.solver_options.nlp_solver_max_iter = 200
             ocp.solver_options.globalization = "MERIT_BACKTRACKING"
             ocp.solver_options.tol = 1e-6
-        ocp.code_export_directory = str(directory / "c_generated_code")
+        self._set_code_generation(ocp, directory, compile_flags)
         self.ocp = ocp
-        self.solver = AcadosOcpSolver(
-            ocp, json_file=str(directory / "acados_ocp.json"), verbose=False
-        )
+        self.solver = AcadosOcpSolver(ocp, verbose=False)
         self._step = model.get_step_function(problem.dt)
         self._is_initialised = False
+
+    @staticmethod
+    def _set_code_generation(ocp, directory, compile_flags):
+        """Set folders and compiler flags, whose place depends on the acados version."""
+        # Removed attributes of acados raise an AttributeError, so hasattr is false
+        if hasattr(ocp, "code_export_directory"):
+            ocp.code_export_directory = str(directory / "c_generated_code")
+            ocp.json_file = str(directory / "acados_ocp.json")
+        else:
+            ocp.code_gen_options.code_export_directory = str(
+                directory / "c_generated_code"
+            )
+        if hasattr(ocp.solver_options, "ext_fun_compile_flags"):
+            ocp.solver_options.ext_fun_compile_flags = compile_flags
+        else:
+            ocp.code_gen_options.ext_fun_compile_flags = compile_flags
 
     def _set_model(self, ocp):
         """Reduced model with the previous input as an extra state."""
