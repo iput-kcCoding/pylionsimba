@@ -1,0 +1,157 @@
+\chapter{Estimation and control}
+\label{ch:control}
+
+\section{The reduced model}
+\label{sec:reduced}
+
+A filter or a predictive controller evaluates the model thousands of times. \code{ReducedModel} replaces the
+P2D model by an explicit differential equation with 14 states. It uses the same parameters, without any fitting.
+
+\begin{manualtable}{P{0.20\textwidth}P{0.12\textwidth}L}{States of the reduced model in this order. All are dimensionless.}{tab:rom}
+\thead Symbol & \sffamily Number & \sffamily Meaning \\ \midrule
+\code{x}, \code{y} & 2 & Mean stoichiometry of the negative and the positive electrode \\
+\code{q\_n}, \code{q\_p} & 2 & Mean gradient in the particles (quartic profile) \\
+\code{modes} & 2 & Variation of the stoichiometry through each electrode \\
+\code{c\_e} & 7 & Salt concentration in 3+1+3 volumes, relative to the initial value \\
+\code{T} & 1 & Temperature difference from the reference, divided by \SI{10}{K} \\
+\end{manualtable}
+
+\begin{lstlisting}[style=py]
+import numpy as np
+
+model = pylionsimba.ReducedModel("Torchio2016")
+x0 = model.get_initial_state(soc=0.2, T=298.15)
+currents = np.full(90, 29.23)                       # 90 intervals of 10 s
+states, outputs = model.simulate(x0, currents, dt=10.0)
+voltage, soc = outputs[:, 0], outputs[:, 1]
+step = model.get_step_function(dt=10.0)             # CasADi function (x, u) -> x_next
+\end{lstlisting}
+
+The outputs are, in this order, voltage, state of charge, temperature, plating potential, and the stoichiometry at the
+surface of the negative and the positive particles.
+
+\begin{manualtable}{P{0.13\textwidth}P{0.13\textwidth}P{0.16\textwidth}P{0.16\textwidth}P{0.17\textwidth}L}{Error against the P2D model over \SI{900}{s}. Positive rates charge.}{tab:romerror}
+\thead Start & \sffamily Rate & \sffamily RMS voltage & \sffamily Max.\ voltage & \sffamily Max.\ plating & \sffamily Max.\ temp. \\
+\rowcolor{HeadGrey}\sffamily [\%] & \sffamily [C] & \sffamily error [mV] & \sffamily error [mV] & \sffamily pot.\ error [mV] & \sffamily error [K] \\ \midrule
+90 & $-0.1$ & 0.1 & 0.4 & 0.2 & 0.00 \\
+90 & $-1$ & 4.6 & 5.2 & 2.7 & 0.62 \\
+90 & $-2$ & 18.4 & 29.8 & 7.6 & 3.31 \\
+20 & $0.1$ & 0.2 & 0.2 & 0.2 & 0.00 \\
+20 & $0.5$ & 2.0 & 2.3 & 2.3 & 0.11 \\
+20 & $1$ & 5.7 & 7.7 & 6.1 & 0.56 \\
+20 & $2$ & 20.5 & 31.1 & 20.7 & 2.75 \\
+\end{manualtable}
+
+\begin{warningbox}
+The model is intended for rates up to 2C near room temperature. The coarse default mesh exhausts the salt too
+early: the result is not a number at 2C below about \SI{10}{\celsius}, and at 3C from a low state of charge. Use
+\code{electrolyte\_pts=(4, 2, 4)} or \code{(6, 3, 6)} there, check for \code{NaN}, and compare with the P2D model. Finer meshes need shorter steps of the integrator: 78 steps in
+\SI{20}{s} for 4+2+4 volumes and 246 for 6+3+6. This slows down the controllers.
+\end{warningbox}
+
+\section{State estimation}
+\label{sec:ekf}
+
+\code{ExtendedKalmanFilter} estimates all states of the reduced model from voltage, temperature and current. Each sample
+has two calls: \code{update} with the measurement, then \code{predict} with the current that flows until
+the next measurement.
+
+\example{estimator.py}
+\begin{lstlisting}[language={}]
+  0  true 0.800  estimate 0.837
+ 10  true 0.786  estimate 0.788
+119  true 0.717  estimate 0.717
+\end{lstlisting}
+
+\begin{warningbox}
+\textbf{Pass the right current to \code{update}.} It is the current at the instant of the measurement. If the voltage is sampled
+before the current changes, this is the \emph{old} current. Otherwise the filter mistakes the ohmic step for an
+error in the state of charge.
+\end{warningbox}
+
+\begin{manualtable}{P{0.27\textwidth}P{0.13\textwidth}L}{Settings of the filter.}{tab:ekf}
+\thead Argument & \sffamily Default & \sffamily Meaning \\ \midrule
+\code{soc\_std} & 0.1 & Uncertainty of the first guess \\
+\code{voltage\_std} & 0.005 & Voltage residual at rest [V] \\
+\code{model\_voltage\_std} & 0.01 & Extra voltage residual at 1C [V], grows with the square of the current \\
+\code{temperature\_std} & 0.3 & Temperature residual [K] \\
+\code{process\_covariance} & built in & Covariance added in each prediction, in scaled states \\
+\end{manualtable}
+
+\begin{itemize}
+  \item A larger \code{voltage\_std} makes the filter trust the integral of the current more.
+  \item \code{estimator.soc} and \code{estimator.soc\_std} are the estimate and its standard deviation.
+  \item \code{estimator.x} is the full state and the input of the controllers.
+\end{itemize}
+
+The filter removes a wrong first guess, but it cannot see an error of the model. Under constant current the estimate is wrong
+by up to 0.4 percentage points at 0.5C, 1.4 at 1C, and 6 to 12 at 2C. The standard deviation does
+\textbf{not} cover this error.
+
+\section{Predictive control}
+\label{sec:nmpc}
+
+\code{ChargingProblem} defines a fast charge: reach the target state of charge soon and respect the limits on current,
+voltage, temperature and plating potential.
+
+\begin{manualtable}{P{0.33\textwidth}P{0.12\textwidth}L}{Fields of \code{ChargingProblem}.}{tab:problem}
+\thead Field & \sffamily Default & \sffamily Meaning \\ \midrule
+\code{dt}, \code{horizon} & 10, 20 & Sample time [s] and number of samples \\
+\code{max\_current\_density} & 58.46 & Largest current, 2C [\si{A.m^{-2}}] \\
+\code{soc\_target} & 0.8 & Target \\
+\code{max\_voltage} & 4.2 & Limit [V] \\
+\code{max\_temperature} & 313.15 & Limit [K] \\
+\code{min\_plating\_potential} & 0.02 & Lower limit [V] \\
+\code{soc\_weight} & 100 & Distance to the target in each sample \\
+\code{terminal\_weight} & 1000 & Distance at the end of the horizon \\
+\code{input\_weight} & 0.001 & Square of the scaled current \\
+\code{rate\_weight} & 10 & Change of the current between samples \\
+\code{slack\_weight} & 10\,000 & Violation of a limit \\
+\end{manualtable}
+
+\example{controller.py}
+\begin{lstlisting}[language={}]
+True Solve_Succeeded 17
+Apply now: 50.79 A.m-2
+Plan: [50.8 49.8 47.6 44.5 40.8 36.9]
+\end{lstlisting}
+
+The cell is at \SI{308}{K}, close to its limit. The controller lowers the current in advance instead of waiting for the
+limit. \code{result.success} must be checked in each sample. A safe reaction to a failure is to apply
+a small current, as in Section~\ref{sec:ex-nmpc}.
+
+\subsection{Two solvers for one problem}
+
+\begin{manualtable}{P{0.28\textwidth}LL}{The controllers.}{tab:controllers}
+\thead & \sffamily \code{ChargingController} & \sffamily \code{AcadosChargingController} \\ \midrule
+Solver & IPOPT in CasADi & SQP or real-time iteration in acados \\
+Installation & none & acados from source \\
+Solve time, mean & 1.5 to \SI{2.8}{s} & about \SI{5}{ms} (RTI), \SI{440}{ms} (SQP) \\
+Use & design, reference & closed loop, real time \\
+\end{manualtable}
+
+Times are for 15 samples of \SI{20}{s} on a cloud server with an Intel Xeon at \SI{2.1}{GHz}. They vary with the machine and its
+load. Both controllers have the same method \code{solve}:
+
+\begin{lstlisting}[style=py]
+from pylionsimba.control import AcadosChargingController
+
+controller = AcadosChargingController(
+    model, problem, real_time_iteration=True, code_directory="generated_solver"
+)
+result = controller.solve(estimator.x, previous_current_density)
+\end{lstlisting}
+
+The first call of the constructor generates and compiles C code, which takes about \SI{20}{s}. Give each
+controller its own \code{code\_directory}.
+
+\subsection{Choosing limits}
+
+\begin{itemize}
+  \item The controller is only as good as the reduced model. \textbf{The margin of the plating potential must be larger
+    than the model error} at the intended rate and temperature. Table~\ref{tab:romerror} gives \SI{21}{mV} at 2C and room temperature,
+    so the default of \SI{20}{mV} is a minimum there. It is too small in a cold cell.
+  \item Limits are soft. Small violations occur when the cell differs from the model.
+  \item If only the temperature limits the charge, a well-tuned constant-current charge or a temperature loop is almost as
+    fast. The textbook compares them.
+\end{itemize}

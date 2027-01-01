@@ -1,0 +1,102 @@
+\chapter{From LIONSIMBA to pylionsimba}
+\label{ch:lionsimba}
+
+The port follows commit \code{d1cf29a} of the repository \url{https://github.com/lionsimbatoolbox/LIONSIMBA}.
+
+\section{Dictionary}
+\label{sec:dictionary}
+
+\begin{manualtable}{P{0.36\textwidth}L}{Calls and settings.}{tab:dictionary}
+\thead LIONSIMBA & \sffamily pylionsimba \\ \midrule
+\code{Parameters\_init(soc)} & \code{set\_initial\_soc(ParameterValues("Torchio2016"), soc/100)} \\
+\code{startSimulation(t0,tf,init,I,param)} & \code{simulation.solve(tf, t\_start=t0, current\_density=I, initial\_state=...)} \\
+\code{OperatingMode} 1, 2, 3 & \code{current\_density=}, \code{power\_density=}, \code{voltage=} \\
+\code{OperatingMode} 4, 5 & \code{PiecewiseConstant}, or a function of \code{t} and \code{V} \\
+\code{TemperatureEnabled} 0, 1, 2 & \code{"thermal"}: \code{"isothermal"}, \code{"x-full"}, \code{"lumped"} \\
+\code{lumped\_thermal\_version = 2} & \code{"thermal": "lumped with entropic heat"} \\
+\code{SolidPhaseDiffusion} 1, 2, 3 & \code{"particle"}: \code{"quadratic profile"}, \code{"quartic profile"}, \code{"Fickian diffusion"} \\
+\code{SolidPhaseDiffusion-} \code{NumericalScheme = 2} & \code{"particle mesh": "Chebyshev"} \\
+\code{EnableAgeing = 1} & \code{"SEI": "tafel"} \\
+\code{edge\_values = 2} & \code{"edge values": "extrapolated"} \\
+\code{Np}, \code{Ns}, \code{Nn} & \code{"x\_p"}, \code{"x\_s"}, \code{"x\_n"} in \code{var\_pts} \\
+\code{Nal}, \code{Ncu}, \code{Nr\_p}, \code{Nr\_n} & \code{"x\_cp"}, \code{"x\_cn"}, \code{"r\_p"}, \code{"r\_n"} in \code{var\_pts} \\
+several \code{param\{i\}} & \code{SeriesPack([model\_1, model\_2])} \\
+\code{CutoffVoltage}, \code{CutoverVoltage} & \code{"Lower voltage cut-off [V]"}, \code{"Upper voltage cut-off [V]"} \\
+\code{CutoffSOC}, \code{CutoverSOC} & \code{"Lower state of charge cut-off"}, \code{"Upper state of charge cut-off"} \\
+\end{manualtable}
+
+\begin{manualtable}{P{0.36\textwidth}L}{Results.}{tab:dictresults}
+\thead LIONSIMBA & \sffamily pylionsimba \\ \midrule
+\code{results.Voltage\{1\}} & \code{solution["Voltage [V]"].entries} \\
+\code{results.SOC\{1\}} & \code{solution["State of charge"].entries} (fraction, not percent) \\
+\code{results.Temperature\{1\}} & \code{solution["Cell temperature [K]"].entries} \\
+\code{results.Phis\{1\}} & \code{solution["Electrode potential [V]"].entries} \\
+\code{results.Phie\{1\}} & \code{solution["Electrolyte potential [V]"].entries} \\
+\code{results.ce\{1\}} & \code{solution["Electrolyte concentration [mol.m-3]"].entries} \\
+\end{manualtable}
+
+Arrays have the shape \code{(nodes, times)}. LIONSIMBA uses the transposed order.
+
+\section{A script in both languages}
+
+\begin{minipage}[t]{0.47\textwidth}
+\textbf{MATLAB}
+\begin{lstlisting}[language=Matlab,basicstyle=\ttfamily\footnotesize]
+param{1} = Parameters_init(20);
+param{1}.TemperatureEnabled = 2;
+param{1}.SolidPhaseDiffusion = 3;
+param{1}.CutoverVoltage = 4.2;
+r = startSimulation(0, 3600, ...
+    [], 30, param);
+plot(r.time{1}, r.Voltage{1})
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.51\textwidth}
+\textbf{Python}
+\begin{lstlisting}[style=py,basicstyle=\ttfamily\footnotesize]
+v = pybamm.ParameterValues("Torchio2016")
+v = pylionsimba.set_initial_soc(v, 0.2)
+v["Upper voltage cut-off [V]"] = 4.2
+m = pylionsimba.LIONSIMBA({
+    "thermal": "lumped",
+    "particle": "Fickian diffusion"}, v)
+s = pylionsimba.Simulation(m).solve(
+    3600, current_density=30)
+plt.plot(s.t, s["Voltage [V]"].entries)
+\end{lstlisting}
+\end{minipage}
+
+The MATLAB side only illustrates the dictionary. It was not run for this manual.
+
+\section{Defects of the original equations}
+\label{sec:defects}
+
+The port revealed five places where the code of LIONSIMBA contradicts its own balances. The default
+\code{"MATLAB quirks": "true"} keeps them, so that results can be compared.
+
+\begin{longtable}{P{0.05\textwidth}P{0.25\textwidth}P{0.32\textwidth}P{0.26\textwidth}}
+\caption{Defects that \code{"MATLAB quirks": "false"} corrects.}\label{tab:defects}\\
+\toprule \thead No. & \sffamily File & \sffamily Defect & \sffamily Effect \\ \midrule \endfirsthead
+\toprule \thead No. & \sffamily File & \sffamily Defect & \sffamily Effect \\ \midrule \endhead
+\bottomrule \endfoot
+1 & \code{heatGenerationRates.m}, \code{thermalModel\_pde.m} & The diffusion term of the ohmic heat has a plus sign. The charge balance requires a minus sign & Irreversible heat at 1C is 2.4 to 2.7 times too large. The cell warms by 4.6 instead of \SI{2.9}{K} in \SI{600}{s} \\ \addlinespace
+2 & \code{thermalModel\_lumped.m}, second version & The reversible heat changes its sign on discharge & Reversible heat on discharge has the wrong sign \\ \addlinespace
+3 & \code{ThermalDerivatives.m} & The gradient of the salt in the negative electrode is divided by the spacing of the positive one & Error in the ohmic heat if the spacings differ \\ \addlinespace
+4 & \code{thermalModel\_pde.m} & In power mode the current is divided by the voltage twice in the heat of the collectors & Negligible \\ \addlinespace
+5 & State of charge with radial nodes & The mean over the radius has no volume weight & State of charge is wrong while the particles have gradients \\
+\end{longtable}
+
+Number 4 was found by reading the code. For number 1 there is strong evidence: with the corrected sign the heat converges to the
+electrical loss when the mesh is refined, and the temperature converges to that of PyBaMM.
+
+\section{Intended differences}
+
+\begin{itemize}
+  \item The ambient temperature and the reference temperature of the Arrhenius laws are separate parameters. LIONSIMBA uses one
+    value for both.
+  \item A damped Newton method finds the initial potentials, instead of \code{fsolve}, and the Jacobian always comes
+    from CasADi.
+\end{itemize}
+
+Not ported are the user function for the state of charge (\code{SOC\_estimation\_function}), the interface for a Jacobian
+supplied by the user, and the support for Octave.

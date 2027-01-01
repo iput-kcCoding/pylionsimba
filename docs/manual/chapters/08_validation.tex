@@ -1,0 +1,71 @@
+\chapter{Validation}
+\label{ch:validation}
+
+\section{Summary}
+
+\begin{manualtable}{P{0.50\textwidth}L}{Checks and results.}{tab:validation}
+\thead Check & \sffamily Result \\ \midrule
+Residuals against the original file \code{batteryModel.m}, run in GNU Octave 8.4 & 15 of 15 configurations agree within $10^{-9}$ (relative) \\
+Trajectories of \code{batteryModel.m}, integrated by Octave, 6 cases & Voltage within \SI{0.1}{\micro V} \\
+DFN model of PyBaMM, corrected equations & Differences fall in proportion to the node width, Table~\ref{tab:pybamm} \\
+Energy balance & Heat converges to the electrical loss minus the stored power \\
+acados against IPOPT, same problem & Currents within \SI{0.01}{A.m^{-2}} \\
+C code against Python & State of charge within \num{2e-15} (double), \num{3e-5} (float) \\
+\end{manualtable}
+
+\begin{warningbox}
+\textbf{Not validated:} the complete function \code{startSimulation.m} in MATLAB, measurements of a real cell, and execution on a
+microcontroller. The agreement with LIONSIMBA and PyBaMM shows that the equations are solved correctly. It does not show that they
+describe your cell.
+\end{warningbox}
+
+\section{Comparison with PyBaMM}
+
+\begin{manualtable}{P{0.27\textwidth}P{0.13\textwidth}P{0.11\textwidth}P{0.09\textwidth}P{0.12\textwidth}L}{Differences from the DFN model of PyBaMM with the same number of nodes in both programs.}{tab:pybamm}
+\thead Parameters & \sffamily Thermal & \sffamily Current & \sffamily Nodes & \sffamily Voltage, & \sffamily Temperature, \\
+\rowcolor{HeadGrey} & & \sffamily [\si{A.m^{-2}}] & \sffamily per layer & \sffamily RMS [mV] & \sffamily max.\ [K] \\ \midrule
+\tablerows{pybamm_dfn}
+\end{manualtable}
+
+The difference halves when the number of nodes doubles. It is therefore caused by the discretisation and not by the equations. The set with
+the low conductivity has the largest gradients in the electrolyte and needs the finest mesh.
+
+\section{Fast charging in closed loop}
+
+Plant: P2D model with Fickian diffusion, lumped temperature with reversible heat, corrected equations. Start at 20\,\%, target 80\,\%, first guess of the filter 30\,\%. Noise
+of \SI{1}{mV} and \SI{0.1}{K}. Controller: acados with real-time iteration, integrator RK4 with 9 steps in each sample, Gauss-Newton Hessian, QP solver
+HPIPM with partial condensing. Limits: 2C, \SI{4.2}{V}, \SI{308.15}{K}, \SI{20}{mV} plating potential. The nominal case has 15 samples
+of \SI{20}{s}.
+
+\begin{manualtable}{P{0.31\textwidth}P{0.09\textwidth}P{0.08\textwidth}P{0.10\textwidth}P{0.10\textwidth}L}{Results in closed loop. Times were measured while other programs ran.}{tab:loop}
+\thead Change & \sffamily Time & \sffamily Final & \sffamily Max.\ & \sffamily Plating & \sffamily Solve time \\
+\rowcolor{HeadGrey} & \sffamily [min] & \sffamily SOC & \sffamily temp.\ [K] & \sffamily pot.\ [mV] & \sffamily mean / p99 / max [ms] \\ \midrule
+\tablerows{closed_loop}
+\end{manualtable}
+
+No solve failed. Only the temperature limit was active, so these runs do not test the plating limit. The textbook contains a cold charge
+where the plating limit is active, and where a model with a poor mesh violates it.
+
+\section{Limitations}
+\label{sec:limitations}
+
+\begin{itemize}
+  \item The Kalman filter has a bias at high current, see Section~\ref{sec:ekf}.
+  \item The reduced model fails when the salt runs out, see Section~\ref{sec:reduced}.
+  \item The P2D model ends with \code{solver failure} when the surface of an electrode is full or empty, for example in a 2C charge
+    from 20\,\% after 1000 to \SI{1200}{s}.
+  \item Ageing is limited to a film that grows on charge. Loss of active material, deposited lithium and cracks are not modelled.
+  \item One dimension across the layers. Effects of tabs and the size of the electrodes are not modelled.
+\end{itemize}
+
+\section{Repeat the validation}
+
+\begin{lstlisting}[style=sh]
+pip install -e ".[dev]"
+pytest                                 # includes the residuals of LIONSIMBA
+python validation/run_validation.py    # writes validation/results/*.csv, needs acados
+python validation/embedded_footprint.py   # needs arm-none-eabi-gcc
+\end{lstlisting}
+
+To compare with MATLAB, run \code{export\_reference.m} in the folder \code{validation/matlab} with LIONSIMBA and sundialsTB installed, and pass
+the file to \code{compare\_with\_matlab.py}. The MATLAB script has not been tested.
