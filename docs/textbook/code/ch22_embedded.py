@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ctypes
 import re
+import shutil
 import subprocess
 import time
 
@@ -17,6 +18,9 @@ CODE, BUILD = ROOT / "code" / "c", ROOT / "build"
 ARM = ["-mcpu=cortex-m7", "-mthumb", "-mfloat-abi=hard", "-ffunction-sections", "-fdata-sections"]
 FPU = {"float": "-mfpu=fpv5-sp-d16", "double": "-mfpu=fpv5-d16"}
 DT, n = 10.0, 360
+HAS_ARM = all(map(shutil.which, ("arm-none-eabi-gcc", "qemu-system-arm")))
+if not HAS_ARM:
+    print("Cortex-M7 part skipped: needs gcc-arm-none-eabi, libnewlib-arm-none-eabi and qemu-system-arm")
 n_x = reduced.n_states
 
 
@@ -112,9 +116,8 @@ for real in ("double", "float"):
     text.append("#define FILTER_INIT {" + ", ".join(fields) + "}")
     (folder / "test_data.h").write_text("\n".join(text) + "\n")
     single = ["-fsingle-precision-constant", "-include", "tgmath.h"]
-    for level, extra in (
-        (("-Os", []), ("-O2", [])) if real == "double" else (("-Os", []), ("-Os", single), ("-O2", single))
-    ):
+    builds = (("-Os", []), ("-O2", [])) if real == "double" else (("-Os", []), ("-Os", single), ("-O2", single))
+    for level, extra in builds if HAS_ARM else ():
         image = folder / f"ekf{level}{len(extra)}.elf"
         run(
             "arm-none-eabi-gcc",
@@ -185,7 +188,8 @@ for real in ("double", "float"):
         "smallest_eigenvalue": np.linalg.eigvalsh(P).min(),
         "error": np.abs(estimates[real] - plant["soc"][:-1])[60:].max(),
     }
-table("embedded", rows)
+if HAS_ARM:
+    table("embedded", rows)
 figure, (axis,) = panels(1, columns=1, height=1.9)
 minutes = DT * np.arange(n) / 60
 for real, color in (("double", "#257de0"), ("float", "#f47230")):
@@ -195,4 +199,5 @@ for real, color in (("double", "#257de0"), ("float", "#f47230")):
 axis.set(title="Difference of the state of charge from the Python filter [percentage points]", xlabel="Time [min]")
 axis.legend(ncols=2)
 save(figure, "embedded")
-record("ch22_embedded", **out)
+if HAS_ARM:
+    record("ch22_embedded", **out)
