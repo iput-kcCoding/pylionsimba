@@ -1,0 +1,234 @@
+\chapter{Examples}
+\label{ch:examples}
+
+The folder \code{examples} of the repository contains eleven scripts. Each of them has a notebook of the same name
+with the same steps, explanations and stored output. Eight scripts correspond to examples of LIONSIMBA. The listings in this
+chapter show the essential lines, and the files contain the complete code.
+
+\begin{lstlisting}[style=sh]
+cd pylionsimba/examples
+python cc_cv_charge.py      # saves figures/cc_cv_charge.pdf and .png
+jupyter lab                 # opens the notebooks
+\end{lstlisting}
+
+\begin{note}
+Except for the last two examples, the scripts use the default \code{"MATLAB quirks": "true"}, as LIONSIMBA does.
+Their temperatures are therefore too high. Change the option for your own studies.
+\end{note}
+
+\section{Discharge rates}
+
+File \code{c\_rates.py}. Counterpart in LIONSIMBA: \code{different\_c\_rates.m}, \code{isothermal\_simulations.m}. The cell is discharged at 15, 30 and \SI{60}{A.m^{-2}}, with the temperature model and at constant temperature.
+
+\begin{lstlisting}[style=py]
+for thermal in ("x-full", "isothermal"):
+    model = pylionsimba.LIONSIMBA({"thermal": thermal})
+    simulation = pylionsimba.Simulation(model)
+    for current in (15.0, 30.0, 60.0):
+        solution = simulation.solve(1e4, current_density=-current, dt=10)
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.68\textwidth]{example_c_rates.pdf}
+\caption{Result of \code{c\_rates.py}.}
+\end{figure}
+
+At \SI{60}{A.m^{-2}} the thermal case stops at the maximum temperature, and the isothermal case at the minimum voltage. The difference has two causes: the temperature, and the lower conductivity of the isothermal parameter set (Section~\ref{sec:options}).
+
+\section{Charge with constant current and constant voltage}
+
+File \code{cc\_cv\_charge.py}. Counterpart in LIONSIMBA: \code{CC\_CV\_charge.m}. The protocol is a discharge to 20\,\%, a rest, a charge at 1.5C up to \SI{4.17}{V} and a hold at this voltage.
+
+\begin{lstlisting}[style=py]
+solution = discharge.solve(1e4, current_density=-25.0, dt=10)
+solution += charge.solve(5000, current_density=0.0, initial_state=solution.last_state)
+solution += charge.solve(1e4, current_density=43.8, initial_state=solution.last_state)
+voltage = solution["Voltage [V]"].entries[-1]
+solution += hold.solve(1e4, voltage=voltage, initial_state=solution.last_state)
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.68\textwidth]{example_cc_cv_charge.pdf}
+\caption{Result of \code{cc\_cv\_charge.py}.}
+\end{figure}
+
+\code{discharge}, \code{charge} and \code{hold} are three simulations of the same model with different stop rules. The hold ends after a few minutes at the upper state of charge of 90\,\%.
+
+\section{Current profiles}
+
+File \code{current\_profiles.py}. Counterpart in LIONSIMBA: \code{CarCycling\_example1.m}, \code{CarCycling\_example2.m}, \code{custom\_current\_profile.m}, \code{continous\_custom\_current\_profile.m}. Two drive cycles use \code{PiecewiseConstant}, and a third case uses a sine as a function of time.
+
+\begin{lstlisting}[style=py]
+profile = pylionsimba.PiecewiseConstant(
+    durations=[50, 10, 150, 200, 5, 200, 10],
+    values=[-29.5, 14.75, -14.75, -29.5, -58.0, -29.5, 14.75],
+)
+cycle = simulation.solve(625, current_density=profile)
+sine = simulation.solve(625, current_density=lambda t, V: 30 * casadi.sin(t / 100))
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.68\textwidth]{example_current_profiles.pdf}
+\caption{Result of \code{current\_profiles.py}.}
+\end{figure}
+
+The cycles differ only in the sixth step. The sine starts with a charge from about 86\,\% and stops at 90\,\% after \SI{218}{s}.
+
+\section{Charge with constant power}
+
+File \code{constant\_power\_charge.py}. Counterpart in LIONSIMBA: \code{const\_power\_charging.m}. The cell is charged from 20\,\% with \SI{120}{W.m^{-2}}.
+
+\begin{lstlisting}[style=py]
+solution = simulation.solve(5e4, power_density=120.0, dt=10)
+power = solution["Voltage [V]"].entries * solution["Current density [A.m-2]"].entries
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.68\textwidth]{example_constant_power_charge.pdf}
+\caption{Result of \code{constant\_power\_charge.py}.}
+\end{figure}
+
+The voltage rises and the current falls, so that the product stays at \SI{120}{W.m^{-2}} within $10^{-6}$. The temperature first falls, because the reversible heat is negative at the start of the charge.
+
+\section{Proportional voltage control}
+
+File \code{proportional\_voltage\_control.py}. Counterpart in LIONSIMBA: \code{Proportional\_voltage\_control.m}, \code{Proportional\_voltage\_control\_battery\_pack.m}. A feedback law charges one cell, and then two cells in series, towards \SI{4.15}{V} for each cell.
+
+\begin{lstlisting}[style=py]
+cell = pylionsimba.Simulation(make_cell()).solve(
+    6000, current_density=lambda t, V: 100.0 * (4.15 - V), dt=10
+)
+pack_model = pylionsimba.SeriesPack([make_cell(), make_cell()])
+pack = pylionsimba.Simulation(pack_model).solve(
+    6000, current_density=lambda t, V: 100.0 * (4.15 - V / 2), dt=10
+)
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.68\textwidth]{example_proportional_voltage_control.pdf}
+\caption{Result of \code{proportional\_voltage\_control.py}.}
+\end{figure}
+
+For a pack, \code{V} is the voltage of all cells together. The pack is warmer, since only its two outer faces are cooled.
+
+\section{Heat exchange}
+
+File \code{heat\_exchange.py}. Counterpart in LIONSIMBA: \code{different\_heat\_exchange.m}. The heat transfer coefficient at the current collectors varies from almost adiabatic to strong cooling.
+
+\begin{lstlisting}[style=py]
+for h in (0.01, 1.0, 100.0):
+    for electrode in ("Negative", "Positive"):
+        name = "current collector surface heat transfer coefficient [W.m-2.K-1]"
+        values[f"{electrode} {name}"] = h
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.68\textwidth]{example_heat_exchange.pdf}
+\caption{Result of \code{heat\_exchange.py}.}
+\end{figure}
+
+With \SI{0.01}{W.m^{-2}.K^{-1}} the cell reaches the maximum temperature after \SI{1320}{s}. The coefficient refers to one pair of electrodes, not to the surface of a complete cell.
+
+\section{Schemes for the particles}
+
+File \code{solid\_diffusion\_schemes.py}. Counterpart in LIONSIMBA: \code{solidPhaseDiffusionSchemes.m}. Two discretisations of the diffusion equation in the particles are compared.
+
+\begin{lstlisting}[style=py]
+for mesh in ("uniform", "Chebyshev"):
+    options = {"particle": "Fickian diffusion", "particle mesh": mesh}
+    simulation = pylionsimba.Simulation(pylionsimba.LIONSIMBA(options))
+    solution = simulation.solve(1e4, current_density=-15.0, dt=10)
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.68\textwidth]{example_solid_diffusion_schemes.pdf}
+\caption{Result of \code{solid\_diffusion\_schemes.py}.}
+\end{figure}
+
+The voltages differ by at most \SI{0.007}{mV}, and the solve times are similar. For changing currents the Chebyshev mesh is more accurate with the same number of nodes.
+
+\section{Cells in series}
+
+File \code{series\_pack.py}. Counterpart in LIONSIMBA: \code{multipleCells.m}. Three different cells are discharged: one with 5\,\% less lithium in the negative electrode, one with a positive electrode of twice the thickness, and the reference.
+
+\begin{lstlisting}[style=py]
+values[0]["Initial concentration in negative electrode [mol.m-3]"] *= 0.95
+values[1]["Positive electrode thickness [m]"] *= 2
+cells = [pylionsimba.LIONSIMBA(parameter_values=value) for value in values]
+pack = pylionsimba.Simulation(pylionsimba.SeriesPack(cells))
+solution = pack.solve(1e4, current_density=-30.0, dt=10)
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.68\textwidth]{example_series_pack.pdf}
+\caption{Result of \code{series\_pack.py}.}
+\end{figure}
+
+Cell 1 is empty first and ends the discharge after \SI{2815}{s}. The voltage of the pack alone does not show this. The thick electrode has the largest gradient of salt.
+
+\section{Growth of the surface film}
+
+File \code{sei\_ageing.py}. This example has no counterpart in LIONSIMBA. The cell is charged at 0.5C and 1C with the side reaction of LIONSIMBA.
+
+\begin{lstlisting}[style=py]
+model = pylionsimba.LIONSIMBA({"SEI": "tafel"}, values)
+solution = pylionsimba.Simulation(model).solve(7200, current_density=29.23, dt=20)
+film = solution["SEI film growth [m]"].entries    # nodes of the negative electrode
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.68\textwidth]{example_sei_ageing.pdf}
+\caption{Result of \code{sei\_ageing.py}.}
+\end{figure}
+
+The film grows by 9 and \SI{24}{fm} ($10^{-15}$\,m) in one charge. This is negligible. Fit the parameters of the side reaction to ageing data before drawing conclusions about the life of a cell.
+
+\section{Comparison with PyBaMM}\label{sec:ex-pybamm}
+
+File \code{compare\_with\_pybamm.py}. This example has no counterpart in LIONSIMBA. One parameter set runs in \code{LIONSIMBA} and in the DFN and SPMe models of PyBaMM.
+
+\begin{lstlisting}[style=py]
+options = {"thermal": "isothermal", "edge values": "extrapolated", "MATLAB quirks": "false"}
+mesh = {"x_p": 40, "x_s": 40, "x_n": 40}
+model = pylionsimba.LIONSIMBA(options, values, mesh)
+solution = pylionsimba.Simulation(model).solve(3000, current_density=-29.23, dt=10)
+
+values["Current function [A]"] = 29.23 * model.param.A_cc    # positive on discharge
+reference = pybamm.Simulation(
+    pybamm.lithium_ion.DFN(), parameter_values=values, var_pts={**mesh, "r_p": 6, "r_n": 6},
+    solver=pybamm.IDAKLUSolver(),
+).solve([0, 3000], t_interp=solution.t)
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.68\textwidth]{example_compare_with_pybamm.pdf}
+\caption{Result of \code{compare\_with\_pybamm.py}.}
+\end{figure}
+
+The RMS difference is \SI{1.4}{mV} for the DFN model and \SI{30}{mV} for the SPMe model. The first falls further with a finer mesh. Use this script to check other parameter sets.
+
+\section{Fast charging with predictive control}\label{sec:ex-nmpc}
+
+File \code{fast\_charging\_nmpc.py}. This example has no counterpart in LIONSIMBA. The P2D model with corrected equations is the plant. The Kalman filter sees noisy measurements and starts with a wrong state of charge. The controller works with the estimate.
+
+\begin{lstlisting}[style=py]
+for step in range(n_samples):
+    voltage = solution["Voltage [V]"].entries[-1] + rng.normal(0, 1e-3)
+    temperature = solution["Cell temperature [K]"].entries[0, -1] + rng.normal(0, 0.1)
+    estimator.update(voltage, temperature, current)
+    result = controller.solve(estimator.x, current)
+    if result.success:
+        current = result.current_density
+    else:    # keep charging slowly if no solution is available
+        current = min(current, 0.2 * problem.max_current_density)
+    solution = plant.solve(problem.dt, current_density=current,
+                           initial_state=solution.last_state, check_events=False)
+    estimator.predict(current)
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.68\textwidth]{example_fast_charging_nmpc.pdf}
+\caption{Result of \code{fast\_charging\_nmpc.py}.}
+\end{figure}
+
+The charge from 20 to 80\,\% takes \SI{22.3}{min}. The current stays at its maximum until the temperature limit becomes active. The estimate is up to 5 percentage points too low, so the cell ends at 83\,\%. The loop takes about three minutes with IPOPT. With \code{-{}-controller "acados rti"} it takes about \SI{25}{s}, most of it for compilation.
