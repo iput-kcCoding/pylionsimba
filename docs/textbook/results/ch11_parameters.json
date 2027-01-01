@@ -1,0 +1,52 @@
+{
+ "change_mV": {
+  "positive electrode thickness": 9.13013655334094,
+  "negative particle radius": -0.37567224898404916,
+  "positive particle radius": -1.4589326319289775,
+  "electrolyte conductivity": 4.24028209845595,
+  "electrolyte diffusivity": 5.620065417491826,
+  "separator thickness": -0.5177941456713242
+ },
+ "soc": 0.40000876686192244,
+ "stoichiometry": [
+  0.01429,
+  0.8551,
+  0.99174,
+  0.4955
+ ],
+ "keys": [
+  "SEI current density exponent",
+  "Negative electrode Bruggeman coefficient (electrolyte)",
+  "Negative electrode Bruggeman coefficient (electrode)",
+  "Positive electrode Bruggeman coefficient (electrolyte)",
+  "Positive electrode Bruggeman coefficient (electrode)",
+  "Separator Bruggeman coefficient (electrolyte)"
+ ],
+ "capacity": 29.23,
+ "heat": [
+  444.6488053197926,
+  150.0
+ ],
+ "attributes": [
+  "domain",
+  "main_param",
+  "L",
+  "epsilon",
+  "transport_efficiency",
+  "rho_c_p",
+  "lambda_",
+  "R",
+  "epsilon_s",
+  "a",
+  "sigma_eff",
+  "c_max",
+  "c_init",
+  "L_cc",
+  "sigma_cc",
+  "rho_c_p_cc",
+  "lambda_cc",
+  "h_cc"
+ ],
+ "capacity_ratio": 1.8759968572760284,
+ "check": true
+}

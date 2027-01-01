@@ -1,0 +1,16 @@
+{
+ "positive": {
+  "j0": 1.6824480754548232,
+  "local_current": 0.4128531073446327,
+  "specific_area": 885000.0,
+  "eta_mV": 6.2884881808555795,
+  "charge_transfer_resistance": 0.015269835579737108
+ },
+ "negative": {
+  "j0": 2.345175849144955,
+  "local_current": 0.4590368862756923,
+  "specific_area": 723600.0,
+  "eta_mV": 5.02061975332015,
+  "charge_transfer_resistance": 0.01095470324453795
+ }
+}

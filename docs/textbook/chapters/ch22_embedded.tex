@@ -1,0 +1,92 @@
+\chapter{C code for a microcontroller}\label{ch:embedded}
+\begin{objectives}
+\item export the reduced model as C code without dynamic memory;
+\item write the Kalman filter around it in about a hundred lines;
+\item choose between single and double precision with measured numbers.
+\end{objectives}
+
+\section{What is exported}
+\begin{lstlisting}[style=book]
+model = pylionsimba.ReducedModel("Torchio2016")
+model.export_c("generated", dt=10.0, real="float")
+\end{lstlisting}
+CasADi writes \code{reduced_model.c} and its header with four functions: \code{step} ($\Phi$), \code{outputs} ($h$) and both with their Jacobians, \code{step_sensitivity} and \code{outputs_sensitivity}. All of them have the same interface:
+\begin{lstlisting}[language=C,style=ccode]
+int step(const casadi_real **arg, casadi_real **res,
+         casadi_int *iw, casadi_real *w, int mem);
+\end{lstlisting}
+\code{arg} and \code{res} are arrays of pointers to inputs and outputs. \code{iw} and \code{w} are work arrays whose sizes are constants in the header. The caller provides them, so nothing is allocated at run time. Jacobians are stored in compressed columns, and
+\code{step_sensitivity_sparsity_out(1)} describes their pattern.
+
+The exported model ignores limits and events. It is a numerical kernel. Everything around it, including the safety functions, is the task of the application.
+
+\section{The filter in C}
+\csnippet{c/ekf.c}{predict}{Prediction}{lst:cpredict}
+\Cref{lst:cpredict} is \cref{eq:predict} with two triple loops. The second product is computed for one half only, which keeps $P$ symmetric.
+
+The correction uses a simplification. Voltage and temperature have independent noise, so they can be processed one after the other. Each correction is then scalar, and no matrix has to be inverted (\cref{lst:cupdate}).
+\csnippet{c/ekf.c}{update}{Scalar correction}{lst:cupdate}
+\begin{proposition}\label{prop:sequential}
+For a diagonal $R$ and a fixed linearisation, sequential scalar corrections give the same estimate and covariance as \cref{eq:correct} in one step.
+\end{proposition}
+\begin{proof}
+In information form the correction is $P^{-1}=(P^-)^{-1}+H\T R^{-1}H$ and $P^{-1}\hat x=(P^-)^{-1}\hat x^-+H\T R^{-1}\tilde y$ with $\tilde y=y-h(\hat x^-)+H\hat x^-$. For a diagonal $R$ both sums split into one term per measurement, and the order of addition does not matter.
+\end{proof}
+The code uses the short form $P-K s K\T$ instead of the Joseph form. It is cheaper and more sensitive to rounding, so its effect in single precision has to be tested.
+
+\section{Test against Python}
+\plot{embedded}{.85}{Difference between the C code and the filter in Python, for the load of \cref{fig:filter}.}{fig:embedded}
+The same C source runs on the PC in both precisions. \Cref{fig:embedded} compares it with the Python class for 360 samples. In double precision the state of charge differs by $2\cdot10^{-15}$, in single precision by at most $3\cdot10^{-5}$, or 0.003 points. The covariance stays positive definite in both cases. Single precision is therefore sufficient, since the
+error of the model is a hundred times larger.
+
+\section{Size and speed}\label{sec:size}
+\begin{table}[htbp]\centering\small
+\caption{Filter for the Cortex-M7, compiled with GCC 13.2. Instructions per call were counted in the emulator QEMU and averaged over 20 samples. The last column assumes one instruction per cycle at 480\,MHz. It is an estimate, not a measurement.}\label{tab:embedded}
+\begin{tabular}{@{}llrrrrr@{}}\toprule
+& & flash & RAM & \multicolumn{2}{c}{$10^3$ instructions} & time\\
+Real type & option & [kB] & [kB] & correction & prediction & [ms]\\\midrule\rows{embedded}\bottomrule
+\end{tabular}\end{table}
+The third row of \cref{tab:embedded} was a surprise. Single precision needs \emph{fifteen times more} instructions than double precision. CasADi declares all variables as \code{float}, but it writes constants such as \code{0.5} without the suffix \code{f} and calls \code{exp} instead of \code{expf}. By the rules of C each of these operations is carried
+out in double precision. The compiler option for the small floating-point unit (\code{-mfpu=fpv5-sp-d16}) provides no such instructions, so they are emulated in software.
+
+Two options of the compiler cure it without touching the generated code:
+\begin{lstlisting}[language={}]
+arm-none-eabi-gcc -mcpu=cortex-m7 -mfloat-abi=hard -mfpu=fpv5-sp-d16 \
+    -fsingle-precision-constant -include tgmath.h ...
+\end{lstlisting}
+The first one reads all constants as \code{float}. The header \code{tgmath.h} selects the function that fits to the type of the argument. The count falls from 20.5 to 1.5 million instructions, and the result of the filter does not change in the sixth digit.
+\begin{keyidea}[Single precision needs a check]
+Declaring variables as \code{float} is not enough. Look for calls such as \code{__aeabi_dmul} in the map file. They reveal emulated double precision.
+\end{keyidea}
+
+\textbf{Which one?} Some controllers with a Cortex-M7 have a unit for double precision, for example the STM32H7. There both types need about the same number of instructions, and double precision is the safer choice if 47\,kB of RAM are available. Controllers with a unit for single precision only, such as those with a Cortex-M4F, must use
+\code{float} with the two options.
+
+About 1.4 million instructions per sample correspond to 3\,ms at 480\,MHz under the assumption of one instruction per cycle. Waiting states of the flash can make it several times slower. For a sample time of 10\,s this is no problem, even for a pack with a hundred cells.
+\begin{caution}[What was not measured]
+No code ran on a real microcontroller. An emulator counts instructions and knows nothing about caches, wait states or the two issue slots of the Cortex-M7. Measure the execution time on the target with the cycle counter \code{DWT->CYCCNT}, and measure the worst case.
+\end{caution}
+
+\section{Integration}
+\begin{enumerate}
+\item Add \code{reduced_model.c}, \code{ekf.c} and both headers to the project, for example in STM32CubeIDE. Link the mathematical library with \code{-lm}.
+\item Place the work arrays and the filter in a fast memory such as DTCM, if they fit.
+\item Call \code{ekf_update} right after the measurement, with the current of the past interval, and then \code{ekf_predict} with the new one (\cref{ch:filter}).
+\item Run it in a task with low priority. Protection against overvoltage, overcurrent and high temperature stays in hardware or in a separate, simple task. It must never wait for an estimator.
+\item Store the state in non-volatile memory before power-off. After a long rest, start with the open-circuit voltage.
+\item Before the first test with a cell, replay recorded data through the serial port, and compare with Python as in \cref{fig:embedded}.
+\end{enumerate}
+The predictive controller can be exported as well: acados generates C code for the complete solver. Its memory for 15 stages is larger by far than that of the filter, and it was not examined here. The result of \cref{tab:horizon} suggests to start with three stages.
+
+\begin{ringkas}
+\item The exported model has no dynamic memory and no dependencies except the mathematical library.
+\item The filter needs about 190\,kB of flash, 24\,kB of RAM and 1.5 million instructions per sample in single precision.
+\item Single precision is accurate enough, but without two compiler options most of its operations are emulated in double precision.
+\item All numbers come from an emulator. Times on the target have to be measured.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:emb1} How many multiplications do the two matrix products in \cref{lst:cpredict} need for 14 states? Compare this with the instructions of the prediction.
+\item\label{ex:emb2} A pack has 14 cells, a processor runs at 168\,MHz and needs 3 cycles per instruction. Which fraction of a sample of 10\,s does the filter use?
+\item\label{ex:emb3} Why is \code{const casadi_real **arg} an array of pointers and not one vector?
+\item\label{ex:emb4} How can the flash memory be reduced? Name two measures and what they cost.
+\end{exercises}

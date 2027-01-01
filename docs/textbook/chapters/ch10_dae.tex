@@ -1,0 +1,76 @@
+\chapter{Differential-algebraic equations}\label{ch:dae}
+\begin{objectives}
+\item recognise the differential and the algebraic part of the discretised model;
+\item prove that the system has index one;
+\item follow the steps from initialisation to the detection of an event.
+\end{objectives}
+
+\section{Structure}
+After the discretisation the concentrations, the temperature and the film have time derivatives. Potentials and fluxes have none. They adapt at once. Collected in two vectors,
+\begin{equation}
+\dot{\vect y}=f(\vect y,\vect z,t),\qquad0=g(\vect y,\vect z,t),\label{eq:dae}
+\end{equation}
+with $\vect y=(\ce,\avg{\cs}\text{ or }\cs,T,\delta,q)$ and $\vect z=(j,\phis,\phie,j_{\mathrm{SEI}},\icell)$. The last entry of $\vect z$ is the current. Its equation $g_{\icell}=0$ depends on the operation:
+\begin{equation}
+\icell-\icell^*(t,V)=0,\qquad P^*(t)-\icell V=0,\qquad V-V^*(t)=0.\label{eq:modes}
+\end{equation}
+Changing from current to power or voltage control therefore changes one line of the model. With ten nodes per layer and the quartic profile there are 130 differential and 81 algebraic equations. Only 11.4\,\% of the Jacobian is nonzero (\cref{fig:dae}).
+\plot{dae}{1}{Left: structure of the Jacobian. The orange lines separate differential and algebraic variables. Right: time constants of the linearised system.}{fig:dae}
+
+\section{Index one}
+\Cref{eq:dae} can be solved like an ordinary differential equation if $g$ determines $\vect z$ for every $\vect y$, that is, if the matrix $g_{\vect z}$ is regular. The system then has \emph{index one} \cite{brenan1995,hairer1996}.
+\begin{proposition}\label{prop:index}
+Under current control the discretised algebraic equations of \cref{eq:dae} without film have a regular Jacobian, if all conductivities and exchange current densities are positive and $\dd U/\dd\csurf\le0$.
+\end{proposition}
+\begin{proof}
+Let $(\delta j,\delta\phis,\delta\phie)$ solve the linearised equations with zero right-hand side and $\vect y$ fixed. The linearised kinetics are
+$\delta j=g_k(\delta\phis-\delta\phie-U'\,\delta\csurf)$ with $g_k=\frac{i_0}{\Rg T}\cosh(\cdot)>0$ at fixed $i_0$. If $\csurf$ is a state, $\delta\csurf=0$. For the polynomial profiles $\delta\csurf=-m\,\delta j$ with $m>0$, and the
+equation becomes $\delta j\,(1+g_km\,\abs{U'})=g_k(\delta\phis-\delta\phie)$. In both cases $\delta j=G_k(\delta\phis-\delta\phie)$ with $G_k>0$. Multiply the discrete equation of the solid by $\delta\phis$ and that of the electrolyte by $\delta\phie$, and sum over all volumes. As in
+the proof of \cref{prop:energy},
+\[
+\sum_{\text{edges}}\frac{\sigma^{\mathrm{eff}}}{h}(\Delta\delta\phis)^2+\sum_{\text{edges}}\frac{\keff}{h}(\Delta\delta\phie)^2+\sum_kaFh_kG_k(\delta\phis-\delta\phie)_k^2=0.
+\]
+All terms are non-negative, so all vanish. $\delta\phie$ is constant, and the reference $\phie=0$ makes it zero. The third sum gives $\delta\phis=0$ and then $\delta j=0$.
+\end{proof}
+For the polynomial profiles $i_0$ depends on $\csurf$ too, and the proof neglects this small contribution. \Cref{lst:index} confirms the result numerically.
+\snippet{ch10_dae.py}{index}{Partition of the Jacobian and the reduced dynamics}{lst:index}
+The proof also shows what goes wrong in an exhausted cell. If $i_0$ or $\keff$ tends to zero, $g_{\vect z}$ becomes singular, and the solver stops. Such a failure at the end of a discharge has a physical cause.
+
+\section{Stiffness}
+The eigenvalues of $f_{\vect y}-f_{\vect z}g_{\vect z}^{-1}g_{\vect y}$ give the time constants of the cell. They reach from 12\,ms to 535\,s, a ratio of $4\cdot10^4$. Thirteen eigenvalues are zero. They belong to
+conserved quantities and unused states. An explicit method would have to take steps of some milliseconds during a discharge of an hour.
+
+Backward differentiation formulas (BDF) avoid this. The derivative is replaced by a combination of past values, and \cref{eq:dae} is solved at the new time:
+\begin{equation}
+\sum_{m=0}^{k}\alpha_m\vect y_{n-m}=h_n\,f(\vect y_n,\vect z_n,t_n),\qquad0=g(\vect y_n,\vect z_n,t_n).\label{eq:bdf}
+\end{equation}
+IDAS, a member of the SUNDIALS family \cite{hindmarsh2005}, chooses the order $k$ between 1 and 5 and the step $h_n$ from the estimated error. Each step needs Newton iterations with the matrix of
+\cref{fig:dae}. CasADi \cite{andersson2019} supplies it by automatic differentiation. LIONSIMBA offers the same for MATLAB, with CasADi as an option.
+
+\section{Consistent start}
+The solver needs initial values with $g=0$. The states $\vect y$ follow from the state of charge, but the potentials under load are unknown. pylionsimba solves $g(\vect y_0,\vect z)=0$ with a damped Newton method.
+It starts from equilibrium, $\phie=0$ and $\phis=U$, and raises the current in steps if the first attempt fails. Every jump of the current needs a new initialisation. Profiles with steps are therefore split at the jumps.
+
+\section{Events}
+A simulation has to stop at limits: voltage, state of charge or temperature. After each output interval the program checks the sign of every limit function. If one of them has changed, a root finder repeats the interval with a shorter length until the limit is met.
+With output steps of 1, 10 and 60\,s the detected times of 4.1\,V differ by 2\,ms in 1972\,s. The voltage at the event is exact to 0.5\,$\mu$V.
+
+\section{Tolerances}
+\begin{table}[htbp]\centering\small
+\caption{Influence of the relative and absolute tolerance, for a discharge at 1C with 20 nodes per layer. Reference: tolerance $10^{-9}$.}\label{tab:tolerance}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Tolerance & voltage, RMS [$\mu$V] & temperature, max.\ [mK] & solve time [s]\\\midrule\rows{tolerance}\bottomrule
+\end{tabular}\end{table}
+The default of $10^{-6}$ gives an error of 0.1\,$\mu$V, far below the error of the mesh (\cref{tab:tolerance,tab:mesh}). Even $10^{-3}$ would be sufficient for the voltage. A tighter tolerance costs little. It is useful when a result is differentiated numerically, as in a sensitivity study.
+
+\begin{ringkas}
+\item The discretised model is a differential-algebraic system. Potentials, fluxes and the current are algebraic.
+\item It has index one as long as the electrolyte conducts and the reactions are possible.
+\item The time constants differ by four orders of magnitude, so an implicit method is necessary.
+\item Jumps of the current need a new consistent start. Limits are located with a root finder.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:dae1} Why is a model with a fixed current \emph{and} a fixed voltage not solvable?
+\item\label{ex:dae2} Show that at constant power $P>0$ the equation $\icell V(\icell)=P$ with $V=U+R\icell$ has one positive solution on charge, and up to two on discharge. What is the largest discharge power?
+\item\label{ex:dae3} Derive the implicit Euler method from \cref{eq:bdf}, and apply it to $\dot y=-\lambda y$. For which $h>0$ is it stable?
+\end{exercises}

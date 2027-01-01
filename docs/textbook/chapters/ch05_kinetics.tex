@@ -1,0 +1,114 @@
+\chapter{Reaction and equilibrium}\label{ch:kinetics}
+\begin{objectives}
+\item read the open-circuit potentials of the electrodes and their change with temperature;
+\item apply the Butler--Volmer equation in its symmetric form;
+\item split the terminal voltage into an equilibrium part and five losses.
+\end{objectives}
+
+\section{Open-circuit potential}
+At rest each electrode has a potential against lithium metal that depends on its stoichiometry, the fraction of occupied sites
+$y=\csurf/\cmax$ in the positive and $x=\csurf/\cmax$ in the negative electrode. The functions $U_\p(y)$ and $U_\n(x)$ are
+measured and fitted (\cref{fig:thermo}). The cell voltage at rest is their difference,
+\begin{equation}
+U_{\mathrm{cell}}(\soc)=U_\p(y)-U_\n(x),\qquad x=x_0+\soc(x_{100}-x_0),\quad y=y_0+\soc(y_{100}-y_0).\label{eq:ocv}
+\end{equation}
+\plot{thermodynamics}{1}{Thermodynamic and kinetic data of the two electrodes. The arrows mark the range between 0 and 100\,\% state of
+charge. The exchange current density is that for 1000\,mol\,m$^{-3}$ and 25\,°C.}{fig:thermo}
+On charge $x$ rises from 0.014 to 0.855 and $y$ falls from 0.992 to 0.496. Graphite has an almost constant potential over wide ranges.
+The cell voltage is therefore flat in the middle, with a slope of only 3.5\,mV per per cent of charge at 37\,\%. This will be the difficulty of the
+estimator in \cref{ch:filter}.
+
+With temperature, the potential changes linearly in this model,
+\begin{equation}
+U(y,T)=U(y,\Tref)+(T-\Tref)\,\od UT(y).\label{eq:entropic}
+\end{equation}
+The entropic coefficient $\dd U/\dd T$ is a fraction of a millivolt per kelvin. It is small for the voltage and important for the
+heat (\cref{ch:heat}).
+
+\section{Rate of the reaction}
+The reaction $\mathrm{Li}_{\text{(s)}}\rightleftharpoons\mathrm{Li}^++\ee^-$ runs in both directions at equilibrium. The rate of this exchange is the
+\emph{exchange current density} $i_0$. A net current needs a driving force, the overpotential
+\begin{equation}
+\eta=\phis-\phie-U(\csurf,T).\label{eq:eta}
+\end{equation}
+With equal charge-transfer coefficients of 0.5 the Butler--Volmer equation is
+\begin{equation}
+Fj=i_0\bigl(\ee^{F\eta/(2\Rg T)}-\ee^{-F\eta/(2\Rg T)}\bigr)=2i_0\sinh\frac{F\eta}{2\Rg T},\qquad
+i_0=Fk(T)\sqrt{\ce\,\csurf\,(\cmax-\csurf)}.\label{eq:bv}
+\end{equation}
+The square root vanishes if one of the partners is missing: no ions in the electrolyte, no lithium in the particle, or no free site.
+\begin{proposition}\label{prop:bvinv}
+The overpotential for a given flux is $\eta=\frac{2\Rg T}{F}\arsinh\frac{Fj}{2i_0}$. For $|Fj|\ll i_0$ the reaction behaves like the
+resistance $\Rg T/(Fi_0)$ per area of particle surface.
+\end{proposition}
+\begin{proof}
+Solve \cref{eq:bv} for $\eta$, and use $\arsinh s\approx s$ for small $s$.
+\end{proof}
+At 1C and the conditions of \cref{fig:thermo}, $i_0$ is 1.7 and 2.4\,A\,m$^{-2}$ in the positive and the negative electrode, while the mean current density on
+the particles is 0.41 and 0.46\,A\,m$^{-2}$. The reaction thus works in the linear range. The large area of \cref{prop:area} is the reason.
+
+Rate constants and diffusivities follow the law of Arrhenius,
+\begin{equation}
+k(T)=k(\Tref)\exp\Bigl[\frac{E_a}{\Rg}\Bigl(\frac1{\Tref}-\frac1T\Bigr)\Bigr].\label{eq:arrhenius}
+\end{equation}
+
+\section{Anatomy of the voltage}\label{sec:anatomy}
+Where are the millivolts lost? An exact answer needs care, because all quantities vary with $x$. Averages over the electrodes solve the
+problem. Let $\langle\cdot\rangle_k$ be the mean over electrode $k$.
+\begin{proposition}\label{prop:split}
+The voltage is the sum
+\begin{equation}
+\begin{aligned}
+V={}&\underbrace{U_\p(\avg y)-U_\n(\avg x)}_{\text{equilibrium}}
++\underbrace{\bigl[\langle U_\p(\csurf)\rangle-U_\p(\avg y)\bigr]-\bigl[\langle U_\n(\csurf)\rangle-U_\n(\avg x)\bigr]}_{\text{particles}}\\
+&+\underbrace{\langle\eta\rangle_\p-\langle\eta\rangle_\n}_{\text{reaction}}
++\underbrace{\langle\phie\rangle_\p-\langle\phie\rangle_\n}_{\text{electrolyte}}
++\underbrace{\phis(0)-\langle\phis\rangle_\p+\langle\phis\rangle_\n-\phis(L)}_{\text{solid}} .
+\end{aligned}\label{eq:split}
+\end{equation}
+\end{proposition}
+\begin{proof}
+The average of \cref{eq:eta} is $\langle\phis\rangle=\langle\phie\rangle+\langle U\rangle+\langle\eta\rangle$. Subtract the equation of
+the negative electrode from that of the positive one and insert the result into $V=\phis(0)-\phis(L)$.
+\end{proof}
+The identity is exact. In the simulation it holds to $4\cdot10^{-15}$\,V.
+\plot{overpotentials}{1}{Discharge at 1C. Left: terminal voltage and equilibrium voltage at the same mean charge. Right: the
+losses of \cref{eq:split}.}{fig:split}
+\begin{table}[htbp]\centering\small
+\caption{Losses in mV during the discharge at 1C.}\label{tab:split}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+Time [s] & particles & reaction, pos. & reaction, neg. & electrolyte & solid & sum\\\midrule
+600 & $-2.0$ & $-8.8$ & $-4.5$ & $-82.8$ & $-0.03$ & $-98.3$\\
+1800 & $-2.7$ & $-11.0$ & $-4.5$ & $-92.3$ & $-0.03$ & $-110.6$\\
+3000 & $-38.7$ & $-23.4$ & $-8.2$ & $-122.5$ & $-0.03$ & $-192.8$\\\bottomrule
+\end{tabular}\end{table}
+\Cref{tab:split} gives a clear ranking for this cell. The electrolyte causes more than four fifths of the loss for most of the discharge. Only at
+the end, where the curves $U(x)$ become steep, do the particles contribute much. The concentration difference in the particles
+is the same as before. It is the slope of $U$ that translates it into a larger voltage.
+\begin{caution}[A property of this cell]
+The ranking depends on the parameters, above all on the high exponent $\beta=4$. In cells with larger particles or slower diffusion the
+particles dominate.
+\end{caution}
+
+\section{Plating of lithium}\label{sec:plating}
+On charge a second reaction competes with the intercalation in the graphite: $\mathrm{Li}^++\ee^-\to\mathrm{Li}$ as metal on the surface. Its
+equilibrium potential is zero against lithium. It can run wherever
+\begin{equation}
+\eta_{\mathrm{pl}}=\phis-\phie<0.\label{eq:plating}
+\end{equation}
+Deposited lithium consumes cyclable charge and can grow into dendrites \cite{legrand2014}. The lowest value on charge occurs at the
+separator, where the reaction is strongest. The potential difference at this place is called \textbf{plating potential} in this book. The controller
+of \cref{ch:formulation} keeps it above a margin.
+
+\begin{ringkas}
+\item The equilibrium voltage is the difference of two measured curves. It is flat where graphite has its plateaus.
+\item The Butler--Volmer equation links the flux to the overpotential. At moderate currents it acts like a resistance.
+\item Averages over the electrodes split the voltage exactly. In this cell the electrolyte dominates.
+\item Plating becomes possible when $\phis-\phie$ at the separator falls below zero.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:kin1} Derive $0.41$\,A\,m$^{-2}$ for the positive electrode at 1C.
+\item\label{ex:kin2} Calculate the overpotential of the positive electrode for $Fj=0.41$ and $i_0=1.7$\,A\,m$^{-2}$ at 25\,°C, with the exact and the linear formula.
+\item\label{ex:kin3} An activation energy is 30\,kJ\,mol$^{-1}$. By which factor does the rate constant fall from 25 to 10\,°C?
+\item\label{ex:kin4} In the middle of the charge $U_\n=0.1$\,V. Which losses may occur between the negative electrode and the electrolyte at the separator before plating is possible?
+\end{exercises}

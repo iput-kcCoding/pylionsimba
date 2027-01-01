@@ -1,0 +1,121 @@
+\chapter{Transport in the electrolyte}\label{ch:electrolyte}
+\begin{objectives}
+\item derive the balance of salt in the pores;
+\item explain the two parts of the ionic current;
+\item estimate concentration differences and the limiting current by hand.
+\end{objectives}
+
+\section{Flux of ions}
+The electrolyte contains cations Li$^+$ and anions with equal concentration $\ce$, because any deviation
+from electroneutrality would cause huge electric fields. Both diffuse, and both migrate in the field. A
+fraction $\tplus$ of the current is carried by the cations. This is the transference number, 0.364 here. In one dimension
+the fluxes of concentrated-solution theory, with a constant thermodynamic factor of one, are
+\begin{equation}
+N_+=-\De\pd{\ce}{x}+\frac{\tplus}{F}\,\ie,\qquad
+N_-=-\De\pd{\ce}{x}-\frac{1-\tplus}{F}\,\ie.\label{eq:fluxes}
+\end{equation}
+Their difference is the current: $F(N_+-N_-)=\ie$.
+
+\section{Balance of salt}
+Only lithium ions take part in the reaction. Anions are conserved, so their balance has no source. With
+$\epse$ for the volume that the liquid occupies, and $\Deff$ instead of $\De$,
+\begin{equation*}
+\epse\pd{\ce}{t}=-\pd{N_-}{x}=\pd{}{x}\Bigl(\Deff\pd{\ce}{x}\Bigr)+\frac{1-\tplus}{F}\pd{\ie}{x}.
+\end{equation*}
+Inserting \cref{eq:charge} gives the equation of the model:
+\begin{equation}
+\epse\pd{\ce}{t}=\pd{}{x}\Bigl(\Deff(\ce,T)\pd{\ce}{x}\Bigr)+(1-\tplus)\,a\,j.\label{eq:salt}
+\end{equation}
+Nothing leaves through the collectors, $\partial\ce/\partial x=0$ at $x=0$ and $x=L$. Concentration and flux are
+continuous at the edges of the separator.
+\begin{proposition}\label{prop:salt}
+The amount of salt $\int_0^L\epse\ce\,\dd x$ is constant.
+\end{proposition}
+\begin{proof}
+Integrate \cref{eq:salt}. The flux vanishes at both ends. The source contributes
+$(1-\tplus)\int aj\,\dd x=(1-\tplus)(\icell-\icell)/F=0$ by \cref{prop:total}.
+\end{proof}
+The proposition is a good test for a numerical method. In the simulation of \cref{fig:electrolyte} the amount of salt
+varies by $2\cdot10^{-14}$ of its value.
+
+\section{Ionic current}
+The current follows from the electrochemical potential of the ions. Without a gradient of concentration
+it is Ohm's law. With a gradient, a second part appears:
+\begin{equation}
+\ie=-\keff\pd{\phie}{x}+\frac{2\Rg T(1-\tplus)}{F}\,\keff\,\pd{\ln\ce}{x}.\label{eq:ie}
+\end{equation}
+Here $\phie$ is measured with a reference electrode of lithium. Together with \cref{eq:charge} this is the equation for
+$\phie$:
+\begin{equation}
+\pd{}{x}\Bigl(-\keff\pd{\phie}{x}+\frac{2\Rg T(1-\tplus)}{F}\,\keff\,\pd{\ln\ce}{x}\Bigr)=aFj.\label{eq:phie}
+\end{equation}
+Only derivatives of $\phie$ appear, so the potential needs a zero. LIONSIMBA sets $\phie=0$ at the
+negative collector.
+
+Solving \cref{eq:ie} for the gradient and integrating shows the two losses in the electrolyte:
+\begin{equation}
+\phie(x_2)-\phie(x_1)=-\int_{x_1}^{x_2}\frac{\ie}{\keff}\,\dd x
++\frac{2\Rg(1-\tplus)}{F}\int_{x_1}^{x_2}T\,\pd{\ln\ce}{x}\,\dd x.\label{eq:phiedrop}
+\end{equation}
+The first integral reacts to a change of the current at once. The second one is the \emph{concentration
+overpotential}. It follows the concentration and needs minutes to develop.
+\begin{caution}[The sign of the second term returns in the heat]
+The same term appears in the ohmic heat, again with a minus sign in front of $\partial\phie/\partial x\cdot\partial\ln\ce/\partial x$. LIONSIMBA has
+a plus sign there. \Cref{ch:heat} shows that this violates the balance of energy.
+\end{caution}
+
+\section{Properties}
+\plot{electrolyte}{1}{Diffusivity and conductivity of the electrolyte without the correction for the
+pores, and concentration profiles for a discharge at C/2. The steady state was calculated with
+\cref{eq:steady}.}{fig:electrolyte}
+Diffusivity and conductivity depend on concentration and temperature (\cref{fig:electrolyte}). LIONSIMBA uses fits to
+measurements of LiPF$_6$ in a mixture of carbonates \cite{valoen2005}. At 1000\,mol\,m$^{-3}$ and 25\,°C they give
+$\De=3.2\cdot10^{-10}$\,m$^2$\,s$^{-1}$ and $\kappae=1.19$\,S\,m$^{-1}$. The conductivity has a maximum near
+this concentration. Less salt means fewer carriers, and more salt makes the liquid viscous. At low temperature both
+properties collapse, which makes the electrolyte the bottleneck of a cold cell (\cref{ch:charging}).
+\begin{caution}[Two conductivities in LIONSIMBA]
+The isothermal mode of LIONSIMBA silently uses another conductivity law, whose value at
+1000\,mol\,m$^{-3}$ is 5.8 times lower. In pylionsimba it is a separate parameter set,
+\code{Torchio2016_isothermal}.
+\end{caution}
+
+\section{Steady state and limiting current}
+At constant current the profile of $\ce$ settles after some minutes. For a uniform reaction it can be found
+by integration. In the steady state the anions do not move, $N_-=0$, so that
+\begin{equation}
+\Deff\,\pd{\ce}{x}=-\frac{1-\tplus}{F}\,\ie(x),\qquad
+\ie=\begin{cases}\icell\,x/L_\p\\\icell\\\icell\,(L-x)/L_\n\end{cases}\label{eq:steady}
+\end{equation}
+in the positive electrode, the separator and the negative electrode. With a constant diffusivity the difference between the two collectors is
+\begin{equation}
+\ce(0)-\ce(L)=\frac{(1-\tplus)\,\icell}{F}\Bigl(\frac{L_\p}{2D_\p}+\frac{L_\s}{D_\s}+\frac{L_\n}{2D_\n}\Bigr),\label{eq:span}
+\end{equation}
+where $D_k$ is the effective diffusivity of layer $k$. The level follows from \cref{prop:salt}. For a discharge at C/2
+the formula gives 348\,mol\,m$^{-3}$. The simulation gives 370, because the real reaction is not uniform.
+
+\Cref{eq:span} is linear in the current. If the concentration at the positive collector falls by 220\,mol\,m$^{-3}$ at C/2, it
+reaches zero at about 4.5 times this current, 67\,A\,m$^{-2}$ or 2.3C. This estimate of the \emph{limiting current} assumes constant properties. In
+\cref{ch:limits} the cell fails at 2C already.
+\begin{proposition}\label{prop:tau}
+In a single layer of thickness $L$ with closed ends, the slowest deviation from the steady state decays with the time constant
+$\tau=\epse L^2/(\pi^2\Deff)$.
+\end{proposition}
+\begin{proof}
+The deviation satisfies \cref{eq:salt} without source. The functions $\cos(k\pi x/L)\exp(-k^2t/\tau)$ solve it and satisfy
+the boundary conditions. The case $k=0$ is excluded by \cref{prop:salt}, and $k=1$ decays most slowly.
+\end{proof}
+With $L=193\,\mu$m, $\epse=0.48$ and $\epse^4\De=1.8\cdot10^{-11}$\,m$^2$\,s$^{-1}$ the result is about 100\,s. The three layers differ, so this
+is an order of magnitude. It agrees with \cref{fig:electrolyte}, where little changes after five minutes.
+
+\begin{ringkas}
+\item Anions are conserved. Their balance gives the equation for $\ce$ with the source $(1-\tplus)aj$.
+\item The ionic current has an ohmic part and a diffusion part with opposite sign.
+\item The total amount of salt is constant, also in a good discretisation.
+\item The concentration difference grows linearly with the current and limits it. The time constant is about 100\,s here.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:ele1} Show that the cation balance with the source $aj$ leads to the same equation \cref{eq:salt}.
+\item\label{ex:ele2} A separator has $L_\s=25\,\mu$m, $\epse=0.724$, $\beta=4$ and $\kappae=1.19$\,S\,m$^{-1}$. Calculate its ohmic voltage drop at 1C.
+\item\label{ex:ele3} What is the concentration overpotential between $\ce=1600$ and $\ce=150$\,mol\,m$^{-3}$ at 25\,°C?
+\item\label{ex:ele4} How do the concentration difference and the time constant change if all layers become 20\,\% thicker at the same current density?
+\end{exercises}

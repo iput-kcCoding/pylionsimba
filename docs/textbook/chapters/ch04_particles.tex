@@ -1,0 +1,110 @@
+\chapter{Diffusion in the particles}\label{ch:particles}
+\begin{objectives}
+\item formulate the diffusion of lithium in a spherical particle;
+\item derive the quadratic and the quartic profile from the same averages;
+\item judge from the time scale $R^2/\Ds$ when a simple profile suffices.
+\end{objectives}
+
+\section{Spherical diffusion}
+Lithium atoms move in the host crystal by jumps between neighbouring sites. On the scale of a particle
+this is Fick's law with the diffusivity $\Ds$. In a sphere
+\begin{equation}
+\pd{\cs}{t}=\frac1{r^2}\pd{}{r}\Bigl(\Ds r^2\pd{\cs}{r}\Bigr),\qquad
+\pd{\cs}{r}\Bigr|_{r=0}=0,\qquad-\Ds\pd{\cs}{r}\Bigr|_{r=R}=j.\label{eq:fick}
+\end{equation}
+One such equation belongs to every position $x$. The electrochemistry only needs the concentration at the surface, $\csurf=\cs(R)$,
+and this is what makes the following simplifications possible.
+
+\begin{proposition}\label{prop:mean}
+The mean concentration $\avg{\cs}=\frac3{R^3}\int_0^Rr^2\cs\,\dd r$ obeys
+$\dd\avg{\cs}/\dd t=-3j/R$, whatever the diffusivity is.
+\end{proposition}
+\begin{proof}
+Multiply \cref{eq:fick} by $3r^2/R^3$ and integrate. The right-hand side becomes
+$3\Ds\,\partial_r\cs|_R/R=-3j/R$.
+\end{proof}
+The mean concentration is thus the integral of the current. It defines the \textbf{state of charge} of the cell:
+\begin{equation}
+\soc=\frac{\avg x-x_0}{x_{100}-x_0},\qquad \avg x=\frac{1}{L_\n}\int_\n\frac{\avg{\cs}}{\cmax}\,\dd x,\label{eq:soc}
+\end{equation}
+where $x_0=0.0143$ and $x_{100}=0.8551$ are the stoichiometries of the negative electrode at 0 and 100\,\%.
+\begin{caution}[The average needs the weight $r^2$]
+LIONSIMBA averages the radial nodes with equal weights. The outer nodes represent much more volume than the inner ones, so
+its state of charge is biased as long as the particle has a gradient. The option \code{"MATLAB quirks": "false"} corrects this.
+\end{caution}
+
+\section{The exact answer to a step}
+With the dimensionless time $\tau=\Ds t/R^2$ the response to a constant flux that starts at $t=0$ is known:
+\begin{equation}
+\csurf-\avg{\cs}=-\frac{jR}{\Ds}\Bigl(\frac15-2\sum_{k=1}^\infty\frac{\ee^{-\lambda_k^2\tau}}{\lambda_k^2}\Bigr),\qquad
+\tan\lambda_k=\lambda_k.\label{eq:exactstep}
+\end{equation}
+The first roots are 4.493, 7.725 and 10.904. \Cref{app:background} derives the formula. It contains everything that matters here. After a long time
+the surface differs from the mean by $jR/(5\Ds)$. The transition is governed by the slowest term with the rate $\lambda_1^2=20.2$, so
+it is over after $\tau\approx0.2$.
+
+With $R=2\,\mu$m, and $\Ds=3.9\cdot10^{-14}$\,m$^2$\,s$^{-1}$ in the negative particles, $R^2/\Ds=103$\,s and the
+transition takes about 20\,s. The positive electrode has $\Ds=10^{-14}$\,m$^2$\,s$^{-1}$, and the transition takes 80\,s.
+
+\section{Polynomial profiles}\label{sec:profiles}
+Subramanian et al. \cite{subramanian2005} replaced the partial differential equation by a profile with a few time-dependent coefficients.
+Let $\rho=r/R$.
+\subsection{Quadratic profile}
+\begin{proposition}\label{prop:quadratic}
+If $\cs=\alpha+\beta\rho^2$ satisfies the boundary condition in \cref{eq:fick}, then $\csurf=\avg{\cs}-jR/(5\Ds)$.
+\end{proposition}
+\begin{proof}
+The boundary condition requires $2\beta=-jR/\Ds$. The average of $\rho^2$ over the sphere is $3\int_0^1\rho^4\dd\rho=\frac35$,
+hence $\csurf-\avg{\cs}=\beta(1-\frac35)=\frac25\beta=-jR/(5\Ds)$.
+\end{proof}
+This is the exact steady state, applied from the first instant on. The particle then needs one state, its mean concentration.
+
+\subsection{Quartic profile}
+A term $\gamma\rho^4$ gives one more degree of freedom. It is fixed by a second average, the mean
+gradient $q=\frac3{R^3}\int_0^Rr^2\,\partial_r\cs\,\dd r$.
+\begin{proposition}\label{prop:quartic}
+For $\cs=\alpha+\beta\rho^2+\gamma\rho^4$,
+\begin{equation}
+\od{q}{t}=-\frac{30\Ds}{R^2}\,q-\frac{45}{2R^2}\,j,\qquad
+\csurf=\avg{\cs}+\frac{8R}{35}\,q-\frac{R}{35\Ds}\,j.\label{eq:quartic}
+\end{equation}
+\end{proposition}
+\begin{proof}
+The averages of $\rho$ and $\rho^3$ are $\frac34$ and $\frac12$, so
+$Rq=\frac32\beta+2\gamma$. The boundary condition is $2\beta+4\gamma=-jR/\Ds$. The solution of both is
+$\beta=2Rq+jR/\Ds$ and $\gamma=-Rq-\frac{3jR}{4\Ds}$. With $\avg{\rho^2}=\frac35$ and $\avg{\rho^4}=\frac37$,
+$\csurf-\avg{\cs}=\frac25\beta+\frac47\gamma=\frac{8}{35}Rq-\frac{jR}{35\Ds}$. For the first equation,
+the right-hand side of \cref{eq:fick} is $\frac{\Ds}{R^2}(6\beta+20\gamma\rho^2)$. The mean of its derivative
+with respect to $r$ is $\frac{\Ds}{R^3}\,40\gamma\cdot\frac34=\frac{30\Ds\gamma}{R^3}$. Inserting $\gamma$ gives the result.
+\end{proof}
+At rest after a long time at constant $j$, $q=-\frac{3}{4}j/\Ds$, and \cref{eq:quartic} returns the quadratic result.
+
+\section{How good are they?}
+\plot{particles}{1}{Response of the surface concentration to a step of the flux. Left: the three
+solutions. Right: their error.}{fig:particles}
+\Cref{fig:particles} compares the profiles with \cref{eq:exactstep}. For $\tau\ge10^{-3}$ the largest error is 0.166 for the quadratic
+profile, in units of $jR/\Ds$, and 0.021 for the quartic one. Both have errors below 1\,\% of the final value only after $\tau\approx0.2$. The
+quartic profile is thus eight times better during the transition, and not better afterwards.
+
+Its state decays with the rate $30\Ds/R^2$. The true slowest rate is 20.2. The quartic profile
+therefore relaxes too fast, which one sees as an overshoot of the error around $\tau=0.05$.
+
+Whether this matters depends on the operation. At constant current the transition is over after a minute or two. For a profile with pulses of
+some seconds it never ends, and the particle has to be resolved (\cref{ch:radial}).
+\begin{keyidea}
+Compare the time scale of the operation with $R^2/(20\Ds)$. Slower: the quadratic profile suffices. Similar: use the quartic
+one. Faster: solve the diffusion equation.
+\end{keyidea}
+
+\begin{ringkas}
+\item The mean concentration is the integral of the flux. It defines the state of charge.
+\item After a step the surface deviates from the mean by $jR/(5\Ds)$, reached at $\tau\approx0.2$.
+\item The quadratic profile assumes the final state at once. The quartic profile adds one state with the rate $30\Ds/R^2$.
+\item The state of charge needs an average with the weight $r^2$.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:par1} At 1C the flux in the negative electrode is $4.8\cdot10^{-6}$\,mol\,m$^{-2}$\,s$^{-1}$. By how much does the surface concentration differ from the mean in the steady state? Express it as a stoichiometry ($\cmax=30555$\,mol\,m$^{-3}$).
+\item\label{ex:par2} Show that the mean of $\rho^m$ over a sphere is $3/(m+3)$.
+\item\label{ex:par3} A rest follows a long charge. Give $\csurf(t)-\avg{\cs}$ for both profiles.
+\item\label{ex:par4} Particles grow from 2 to 5\,$\mu$m. How do the transition time and the steady difference change at the same current density of the cell and the same $\epss$?
+\end{exercises}

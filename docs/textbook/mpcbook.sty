@@ -1,0 +1,84 @@
+% mpcbook.sty -- shared look of the whole book package
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mpcbook}[2026/12/23 MPC book package style]
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage{lmodern,microtype,amsmath,amssymb,bm,siunitx,graphicx,booktabs,tabularx,longtable,array,enumitem}
+\RequirePackage[a4paper,margin=25mm,twoside=false,headheight=14pt]{geometry}
+\RequirePackage[table]{xcolor}
+\definecolor{cA}{HTML}{257DE0}
+\definecolor{cB}{HTML}{F47230}
+\definecolor{cC}{HTML}{00B894}
+\definecolor{ink}{HTML}{22303C}
+\definecolor{mute}{HTML}{6B7780}
+\definecolor{paper}{HTML}{F4F6F8}
+% colours of listings and cross-references
+\definecolor{bookblue}{HTML}{1B64BE}
+\definecolor{bookgreen}{HTML}{00785F}
+\definecolor{bookgrey}{HTML}{666666}
+\RequirePackage{tikz,pgfplots}
+\pgfplotsset{compat=1.18,every axis/.append style={
+  axis line style={mute!60},tick style={mute!60},grid=major,
+  grid style={mute!18},label style={font=\small},tick label style={font=\footnotesize},
+  legend style={draw=none,fill=none,font=\footnotesize},axis x line*=bottom,axis y line*=left}}
+\usepgfplotslibrary{fillbetween}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathmorphing,shapes.geometric}
+\RequirePackage[most]{tcolorbox}
+\newtcolorbox{ide}[1]{enhanced,breakable,colback=cA!6,colframe=cA,boxrule=0pt,leftrule=3pt,
+  sharp corners,fonttitle=\bfseries,coltitle=ink,colbacktitle=cA!6,title={#1}}
+\newtcolorbox{awas}[1]{enhanced,breakable,colback=cB!7,colframe=cB,boxrule=0pt,leftrule=3pt,
+  sharp corners,fonttitle=\bfseries,coltitle=ink,colbacktitle=cB!7,title={#1}}
+\newtcolorbox{coba}[1]{enhanced,breakable,colback=cC!8,colframe=cC,boxrule=0pt,leftrule=3pt,
+  sharp corners,fonttitle=\bfseries,coltitle=ink,colbacktitle=cC!8,title={#1}}
+% ---- listings: thin box, light background, no line numbers, caption below
+\RequirePackage{matlab-prettifier,textcomp}
+\lstdefinestyle{booklook}{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{bookblue},
+  commentstyle=\color{bookgrey}\itshape,
+  stringstyle=\color{bookgreen},
+  showstringspaces=false,
+  breaklines=true,breakatwhitespace=true,
+  columns=fullflexible,keepspaces=true,upquote=true,
+  numbers=none,numberstyle=\tiny\color{bookgrey},
+  frame=single,rulecolor=\color{black!20},backgroundcolor=\color{black!2},
+  framesep=4pt,xleftmargin=5pt,xrightmargin=5pt,
+  aboveskip=10pt,belowskip=8pt,captionpos=b}
+% book: Python; bookmatlab: MATLAB (the default); ccode: C
+\lstdefinestyle{book}{language=Python,style=booklook,
+  morekeywords={as,with,yield,None,True,False}}
+\lstdefinestyle{bookmatlab}{style=Matlab-editor,mlshowsectionrules=false,style=booklook,
+  mlkeywordstyle=\color{bookblue},mlcommentstyle=\color{bookgrey}\itshape,
+  mlstringstyle=\color{bookgreen}}
+\lstdefinestyle{ccode}{style=booklook}
+\lstset{style=bookmatlab}
+\RequirePackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\thesubsection}{0.7em}{}
+\RequirePackage{caption}
+\captionsetup{font=small,labelfont={bf,color=ink}}
+% ---- cross-references: coloured links without boxes
+\RequirePackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=bookblue,citecolor=bookgreen,urlcolor=bookblue}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\T}{^{\mathsf T}}
+\newcommand{\X}{\bm{X}}
+\newcommand{\U}{\bm{U}}
+
+
+\newif\ifid
+\newcommand{\tr}[2]{\ifid#1\else#2\fi}
+\renewcommand{\lstlistingname}{\tr{Kode}{Listing}}
+\titleformat{\chapter}[display]{\sffamily\bfseries\Huge\color{ink}}{\normalsize\color{cA}\MakeUppercase{\chaptertitlename}\ \thechapter}{4pt}{}
+\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+\newcommand{\hook}[1]{\noindent\emph{#1}\par\medskip}
+\newcommand{\fig}[3]{\begin{figure}[htbp]\centering\input{figs/#1}\caption{#2}\label{#3}\end{figure}}
+\setlist{nosep,leftmargin=*}
+\newenvironment{baca}{\section*{\tr{Baca lebih dalam}{Read further}}\begin{itemize}}{\end{itemize}}
+\newenvironment{ringkas}{\section{\tr{Ringkasan}{Summary}}\begin{enumerate}}{\end{enumerate}}
+\newcommand{\soal}[1]{\par\smallskip\textbf{#1}\enspace}
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\color{mute}\nouppercase{\leftmark}}\fancyhead[R]{\small\color{mute}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\color{mute}\thepage}}
+\newcommand{\csvplot}[4]{\addplot[#1] table[col sep=comma,x index=#3,y index=#4]{data/#2.csv};}

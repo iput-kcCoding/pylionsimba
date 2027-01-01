@@ -1,0 +1,101 @@
+\chapter{Charging in closed loop}\label{ch:charging}
+\begin{objectives}
+\item compare controllers fairly, with the same limits and the same plant;
+\item test a controller with a plant that differs from its model;
+\item recognise when predictive control pays off, and when it does not.
+\end{objectives}
+
+\section{Setup of the comparison}
+All tests charge a P2D cell with resolved particles from 20 to 80\,\%. The voltage and the temperature that the controllers receive contain noise of 1\,mV and 0.1\,K. Three controllers compete.
+\begin{itemize}
+\item \textbf{NMPC} with the Kalman filter of \cref{ch:filter}, which starts with the wrong value of 30\,\%. The solver is acados with real-time iterations (\cref{ch:solvers}).
+\item \textbf{Tuned CC--CV.} Current and voltage are optimised \emph{with the P2D model itself}, until the charge is as fast as possible and all limits of \cref{tab:settings} hold. This gives CC--CV the best possible chance. A real charger does not have this information.
+\item \textbf{Temperature loop.} A proportional-integral controller for the temperature and a limiter for the voltage share the current, and the smaller demand wins. It needs no model (\cref{lst:simple}).
+\end{itemize}
+\snippet{ch20_closed_loop.py}{simple}{The simple competitor}{lst:simple}
+The time is counted until the \emph{true} state of charge is 80\,\%. The table entries are the largest temperature and voltage and the lowest plating potential within the samples, not only at their ends.
+
+\section{A warm cell}
+\begin{table}[htbp]\centering\small
+\caption{Charge at 25\,°C from 20 to 80\,\%. Limits: 4.2\,V, 35\,°C, 20\,mV.}\label{tab:warm}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+& time & highest voltage & highest temp. & plating potential\\
+Controller & [min] & [V] & [°C] & [mV]\\\midrule\rows{warm}\bottomrule
+\end{tabular}\end{table}
+\plot{warm}{1}{Charge at 25\,°C. Dotted: limits.}{fig:warm}
+The tuned CC--CV protocol uses 47.2\,A\,m$^{-2}$ (1.62C) and needs 22.3\,min (\cref{tab:warm,fig:warm}). NMPC starts with 2C, reaches the temperature limit after 12\,min and then follows it. It is 9\,\% faster.
+
+The temperature loop reaches the same time without any model. The explanation is simple: temperature is the only active limit here, it is measured, and the optimal strategy is to go to the limit and stay there. A standard controller can do this.
+\begin{keyidea}[An honest result]
+If all active limits are measured, a well-tuned simple controller is as good as NMPC. The advantage over CC--CV comes from feedback at the limit, not from optimisation.
+\end{keyidea}
+
+\section{Errors of the plant}
+\begin{table}[htbp]\centering\small
+\caption{Plants that differ from the model. No controller was tuned again.}\label{tab:faults}
+\begin{tabular}{@{}llrrrr@{}}\toprule
+& & time & voltage & temp. & plating\\
+Change & Controller & [min] & [V] & [°C] & [mV]\\\midrule\rows{faults}\bottomrule
+\end{tabular}\end{table}
+In \cref{tab:faults} the plant changes, and the controllers do not know it. CC--CV always needs the same time and pays with the temperature: 36.5\,°C with poor cooling and 38.1\,°C in a warmer room. Both feedback controllers stay within 0.4\,K of the limit and adapt the time. With better cooling they
+become faster.
+
+NMPC exceeds the limit by up to 0.4\,K although it measures the temperature. Its model predicts too much cooling at every sample, and \cref{eq:ocp} contains no integral action. The temperature loop has it. An estimate of the cooling as an additional state would close this gap.
+
+Halving the diffusivity in the graphite changes nothing. As in \cref{fig:sensitivity}, the particles are fast in this cell.
+
+\section{Horizon and sample time}
+\begin{table}[htbp]\centering\small
+\caption{Influence of sample time and horizon.}\label{tab:horizon}
+\begin{tabular}{@{}rrrrrrr@{}}\toprule
+$\Delta t$ [s] & $N$ & time [min] & voltage [V] & temp. [°C] & plating [mV] & solve time [ms]\\\midrule\rows{horizon}\bottomrule
+\end{tabular}\end{table}
+Three samples of 20\,s give the same charge as thirty (\cref{tab:horizon}). Looking further ahead does not help, because the optimal strategy is to follow the nearest limit. This is good news for small processors. It would be different if the controller had to prepare for the future, for example by cooling before a fast charge.
+
+\section{A cold cell}\label{sec:cold}
+At 10\,°C the electrolyte conducts badly, and the plating potential becomes the critical limit. It is not measured, so the temperature loop is blind to it.
+\begin{table}[htbp]\centering\small
+\caption{Charge at 10\,°C. NMPC uses a model with $4+2+4$ electrolyte volumes.}\label{tab:cold}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+& time & highest voltage & highest temp. & plating potential\\
+Controller & [min] & [V] & [°C] & [mV]\\\midrule\rows{cold}\bottomrule
+\end{tabular}\end{table}
+\plot{cold}{1}{Charge at 10\,°C. The temperature loop keeps the maximum current and drives the plating potential far below zero. Its simulation stops after 15\,min, when the solver finds no solution with almost no salt left in one electrode.}{fig:cold}
+The temperature loop applies 2C and reaches $-35$\,mV (\cref{tab:cold,fig:cold}). In a real cell lithium would be deposited. NMPC keeps the potential above 29\,mV and needs 28.0\,min. The tuned CC--CV needs 30.5\,min with 1.18C. NMPC is thus 8\,\% faster, without knowing the plant.
+
+This time the plan is not simple. NMPC stops the current for about two minutes after 12\,min, although the plating potential is then far above its limit. We checked whether this is an artefact of the single iteration per sample. It is not: IPOPT, started from the same states, returns the same plan. It contains zero current for one minute and
+then an increase to more than 50\,A\,m$^{-2}$. In the model the electrolyte is close to exhaustion, and a pause lets the salt return. The gain of a higher current afterwards lies within the horizon of 5\,min and pays for the pause. A longer view might decide otherwise, because the controller repeats the calculation and partly
+postpones the increase. Whether pauses are good for a real cell is a question that this model cannot settle.
+
+\section{The weak point}
+\begin{table}[htbp]\centering\small
+\caption{The cold charge with three meshes for the electrolyte in the reduced model. The fifth column is the largest error of the estimated charge, in points.}\label{tab:grid}
+\begin{tabular}{@{}lrrrrrrr@{}}\toprule
+& time & voltage & temp. & plating & error & failed & solve\\
+Volumes & [min] & [V] & [°C] & [mV] & of $\hat\soc$ & solves & time [ms]\\\midrule\rows{cold_grid}\bottomrule
+\end{tabular}\end{table}
+\Cref{tab:grid} repeats the cold charge with other meshes. With the default mesh of $3+1+3$ volumes the electrolyte of the model is exhausted too early. The estimator explains the mismatch by a wrong state of charge, with an error of 14 points, and the controller is as slow as the tuned CC--CV.
+
+The finest mesh is the most accurate model in \cref{tab:reduced}. Here it fails: the plating potential falls to $-2$\,mV, and the plant reaches the end of its electrolyte after 15\,min. Near depletion this model is too \emph{optimistic}. In open loop at 10\,°C and 2C for 15\,min it predicts a plating potential of $-15$\,mV, while the P2D cell has $-68$\,mV. A limit is only
+as good as the prediction of the limited quantity.
+\begin{caution}[Consequences]
+\begin{itemize}
+\item The margin $\eta_{\min}$ must be derived from the error of the model at the \emph{intended temperature and current}, not at room temperature. A margin of 20\,mV is too small here.
+\item The good result of the middle mesh in \cref{tab:cold} is partly luck. It must not be read as a guarantee.
+\item A lower maximum current in the cold keeps the cell away from depletion, where all reduced models fail.
+\end{itemize}
+\end{caution}
+The case also shows the value of a plant that is more accurate than the model of the controller. With the reduced model as plant, all three controllers would have looked perfect.
+
+\begin{ringkas}
+\item Against CC--CV with perfect tuning, NMPC saves 9\,\% of the time in the warm and 8\,\% in the cold cell.
+\item A simple temperature loop is equally fast in the warm cell. Predictive control pays off if the active limit cannot be measured.
+\item Feedback adapts to an unknown cooling. Fixed protocols exceed the limit.
+\item In the cold the accuracy of the reduced model decides about success. Its margin has to be checked for every condition.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:cha1} CC--CV needs 22.3\,min and NMPC 20.2\,min for 60\,\% of the charge. Calculate the mean C-rates.
+\item\label{ex:cha2} At 35\,°C with $hA/A_{\mathrm{cc}}=0.434$\,W\,m$^{-2}$\,K$^{-1}$ in a room at 25\,°C, how much heat can be removed in the steady state? Which voltage loss does this allow at 40\,A\,m$^{-2}$ without reversible heat?
+\item\label{ex:cha3} Extend the temperature loop by a limit of the current that depends on temperature. How would you find this function? Which information does it lack compared with NMPC?
+\item\label{ex:cha4} Repeat the cold charge with $u_{\max}$ of 1.5C and a margin of 40\,mV. Compare time and plating potential for the three meshes.
+\end{exercises}

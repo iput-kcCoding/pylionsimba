@@ -1,0 +1,32 @@
+\chapter{From LIONSIMBA to pylionsimba}\label{app:map}
+\begin{center}\small
+\begin{longtable}{@{}P{58mm}P{92mm}@{}}\toprule
+LIONSIMBA (MATLAB) & pylionsimba (Python)\\\midrule\endhead\bottomrule\endfoot
+\code{Parameters_init(soc)} & \code{set_initial_soc(pybamm.ParameterValues("Torchio2016"), soc/100)}\\
+\code{startSimulation(t0,tf,init,I,param)} & \code{Simulation(model).solve(tf, t_start=t0, current_density=I, initial_state=...)}\\
+\code{OperatingMode} 1, 2, 3 & \code{current_density=}, \code{power_density=}, \code{voltage=}\\
+\code{OperatingMode} 4, 5 & a function \code{f(t, V)} or \code{PiecewiseConstant}\\
+\code{TemperatureEnabled} 0, 1, 2 & \code{"thermal"}: \code{"isothermal"}, \code{"x-full"}, \code{"lumped"}\\
+\code{lumped_thermal_version = 2} & \code{"thermal": "lumped with entropic heat"}\\
+\code{SolidPhaseDiffusion} 1, 2, 3 & \code{"particle"}: \code{"quadratic profile"}, \code{"quartic profile"}, \code{"Fickian diffusion"}\\
+\code{SolidPhaseDiffusionNumericalScheme = 2} & \code{"particle mesh": "Chebyshev"}\\
+\code{EnableAgeing = 1} & \code{"SEI": "tafel"}\\
+\code{edge_values = 2} & \code{"edge values": "extrapolated"}\\
+\code{Np, Ns, Nn, Nal, Ncu, Nr_p, Nr_n} & \code{var_pts} with \code{x_p, x_s, x_n, x_cp, x_cn, r_p, r_n}\\
+several structures \code{param} & \code{SeriesPack([model_1, model_2])}\\
+\code{CutoffVoltage}, \code{CutoverVoltage} & \code{"Lower voltage cut-off [V]"}, \code{"Upper voltage cut-off [V]"}\\
+\code{CutoffSOC}, \code{CutoverSOC} & \code{"Lower state of charge cut-off"}, \code{"Upper state of charge cut-off"}\\
+\code{results.Voltage}, \code{SOC} & \code{solution["Voltage [V]"]}, \code{"State of charge"}\\
+\code{results.Temperature} & \code{"Cell temperature [K]"}\\
+\code{results.ce}, \code{Phie}, \code{Phis} & \code{"Electrolyte concentration [mol.m-3]"}, \code{"Electrolyte potential [V]"}, \code{"Electrode potential [V]"}\\
+\end{longtable}\end{center}
+\section{Differences on purpose}
+\begin{itemize}
+\item The state of charge is a fraction between 0 and 1, not a percentage.
+\item Arrays have the shape (nodes, times), as in PyBaMM. MATLAB uses (times, nodes).
+\item The ambient temperature is separate from the reference temperature of the Arrhenius law. LIONSIMBA uses \code{Tref} for both.
+\item The conductivity law of the isothermal mode is a separate parameter set (\cref{ch:electrolyte}).
+\item The option \code{"MATLAB quirks"} keeps or corrects the defects of \cref{sec:defects}. The default keeps them.
+\end{itemize}
+\section{Not ported}
+The user function for the estimation of the state of charge, the interface for a Jacobian supplied by the user (\code{daeFormulation = 2}) and the support for Octave.

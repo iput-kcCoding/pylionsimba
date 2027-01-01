@@ -1,0 +1,96 @@
+\chapter{A first look inside a cell}\label{ch:first}
+\begin{objectives}
+\item name the layers of a lithium-ion cell and the processes in them;
+\item run a discharge with pylionsimba and read the results;
+\item recognise the limits of the cell in its internal variables.
+\end{objectives}
+
+\section{The cell}
+A lithium-ion cell is a stack of thin layers (\cref{fig:cell}). Two porous electrodes stand on both sides
+of a porous separator. The pores are filled with a liquid electrolyte, a lithium salt in an organic
+solvent. Metal foils collect the current. In the cell of this book the negative electrode consists of
+graphite and the positive one of lithium cobalt oxide. Both materials store lithium atoms between the
+layers of their crystals. This is called intercalation.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=1mm,y=1mm,font=\small]
+\fill[black!35] (0,0) rectangle (5,42); \fill[cA!12] (5,0) rectangle (45,42);
+\fill[black!6] (45,0) rectangle (60,42); \fill[cB!12] (60,0) rectangle (104,42); \fill[orange!45!brown] (104,0) rectangle (108,42);
+\foreach \x/\y in {11/7,11/20,11/34,20/13,20/27,29/7,29/21,29/35,38/13,38/28} \draw[fill=cA!55,draw=cA] (\x,\y) circle (4.6);
+\foreach \x/\y in {67/8,67/22,67/35,77/14,77/29,87/7,87/21,87/35,97/14,97/28} \draw[fill=cB!55,draw=cB] (\x,\y) circle (4.9);
+\draw[dashed,mute] (45,0)--(45,42) (60,0)--(60,42);
+\node[above,align=center] at (25,42) {positive electrode\\[-2pt]\footnotesize LiCoO$_2$, 80\,$\mu$m};
+\node[above,align=center] at (52.5,42) {separator\\[-2pt]\footnotesize 25\,$\mu$m};
+\node[above,align=center] at (82,42) {negative electrode\\[-2pt]\footnotesize graphite, 88\,$\mu$m};
+\draw[-{Stealth},thick] (42,21)--(64,21) node[midway,above,font=\footnotesize]{Li$^+$};
+\draw[-{Stealth},thick] (0,-10)--(18,-10) node[right]{$x$};
+\draw (0,-11)--(0,-9); \node[below,font=\footnotesize] at (0,-11) {0};
+\draw[thick] (2.5,42)--(2.5,60)--(43,60); \draw[thick] (106,42)--(106,60)--(66,60);
+\draw[thick] (54.5,60) circle (0); \node[draw,rounded corners=1mm,minimum width=22mm,fill=white] at (54.5,60) {charger};
+\draw[-{Stealth},cB,thick] (34,63)--(18,63) node[midway,above]{$\icell>0$};
+\end{tikzpicture}
+\caption{Cross section of the cell during charge. The coordinate $x$ starts at the positive current
+collector. The particles are drawn much too large: their radius is 2\,$\mu$m.}\label{fig:cell}\end{figure}
+
+During charge, lithium leaves the positive particles as an ion, crosses the separator in the
+electrolyte and enters the negative particles. The electrons take the way through the charger. During
+discharge everything runs backwards. Four processes follow each other on this way, and each one costs
+voltage:
+\begin{enumerate}
+\item diffusion of lithium inside the particles (\cref{ch:particles});
+\item the reaction at the surface of the particles (\cref{ch:kinetics});
+\item diffusion and migration of ions in the electrolyte (\cref{ch:electrolyte});
+\item conduction of electrons in the solid (\cref{ch:porous}).
+\end{enumerate}
+The model that describes them was formulated by Doyle, Fuller and Newman \cite{doyle1993,fuller1994} on
+the basis of Newman's theory of porous electrodes \cite{newman1975}. It is often called
+pseudo-two-dimensional (P2D), because it has one dimension $x$ through the cell and a second one $r$
+in the particles. Reviews place it in the family of electrochemical models
+\cite{chaturvedi2010,brosa2022}.
+
+\section{A first simulation}
+\Cref{lst:first} discharges the cell at 29.23\,A\,m$^{-2}$. This is the current density that empties it in
+about one hour, called 1C.
+\snippet{ch01_first.py}{first}{A discharge at 1C}{lst:first}
+The script contains the pattern of all simulations. A \emph{parameter set} is a dictionary from PyBaMM. A
+\emph{model} turns it into equations. A \emph{simulation} solves them for a given operation and returns a
+\emph{solution}, whose entries carry descriptive names with units.
+\begin{caution}[Current density, not current]
+The input is the current per area of electrode in A\,m$^{-2}$. To convert the current of a real cell,
+divide it by the coated area. The voltage does not depend on the area.
+\end{caution}
+The discharge ends after 3208\,s, or 53\,min, because the state of charge reaches its lower limit. It
+started at 90\,\%. The voltage is then 3.105\,V, and the cell is 5.8\,K warmer. The solver needed about
+0.4\,s on one core. It handled 310 differential and 81 algebraic equations, which are the subject of
+\cref{ch:dae}.
+
+\section{What the voltage does not show}
+\plot{first}{1}{Discharge at 1C. Upper row: what can be measured. Lower row: the electrolyte at several
+times. The separator is shaded.}{fig:first}
+The voltage in \cref{fig:first} falls steeply at first, then slowly, and steeply again at the end. The
+lower row explains why. At the start the salt concentration is 1000\,mol\,m$^{-3}$ everywhere. During
+discharge the negative electrode releases ions and the positive one consumes them. Diffusion cannot
+level the difference at once, so a gradient builds up within minutes. After 3000\,s the concentration
+at the positive collector has fallen to 146\,mol\,m$^{-3}$, while it is 1598\,mol\,m$^{-3}$ at the other
+side. Poor electrolyte conducts badly, and the electrolyte potential differs by 174\,mV between the
+two ends. This is the largest loss in this cell.
+
+A higher current would use up the salt at the positive collector completely. The cell would then be
+unable to deliver the current, although plenty of lithium is left in the graphite. An
+equivalent-circuit model sees only the falling voltage. This is the reason to solve the larger model.
+
+\begin{keyidea}
+The terminal voltage is the sum of an equilibrium voltage and of several losses with different time
+constants, from milliseconds to hours. The P2D model computes each of them separately.
+\end{keyidea}
+
+\begin{ringkas}
+\item A cell consists of two porous electrodes, a separator and an electrolyte in all pores.
+\item Four processes cost voltage: diffusion in the particles, reaction, transport in the electrolyte and electron conduction.
+\item A simulation consists of a parameter set, a model and an operation. A positive current density charges.
+\item At 1C the electrolyte of this cell is close to exhaustion at the positive collector.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:first1} The coated area of a cell is 0.1\,m$^2$. What current corresponds to 1C, and what is the capacity in A\,h?
+\item\label{ex:first2} Estimate the mean heating power per area in the first 10 minutes from a loss of 0.1\,V at 1C. By how much would it warm a cell of 372\,J\,m$^{-2}$\,K$^{-1}$ without cooling?
+\item\label{ex:first3} Repeat the discharge at 2C. Which limit ends it, and how much of the capacity was used?
+\end{exercises}

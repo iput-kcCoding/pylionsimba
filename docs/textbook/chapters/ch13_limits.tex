@@ -1,0 +1,47 @@
+\chapter{High currents and cooling}\label{ch:limits}
+\begin{objectives}
+\item explain the loss of usable capacity at high currents;
+\item separate the influence of the electrolyte from that of the particles;
+\item estimate the temperature of a cell from its cooling.
+\end{objectives}
+
+\section{Rate capability}
+\begin{table}[htbp]\centering\small
+\caption{Discharge from 90\,\% at different rates, with 20 nodes per layer and distributed temperature.}\label{tab:rates}
+\begin{tabular}{@{}lrrrrl@{}}\toprule
+& used & energy & warming & lowest $\ce$ & \\
+Rate & [\%] & [Wh\,m$^{-2}$] & [K] & [mol\,m$^{-3}$] & end\\\midrule\rows{rates}\bottomrule
+\end{tabular}\end{table}
+\plot{rates}{1}{Voltage and salt concentration at the positive collector, over the discharged part of the capacity.}{fig:rates}
+Up to 1C the whole window of the state of charge is used (\cref{tab:rates}). Only the energy falls, because the voltage is lower. At 1.5C the discharge ends early by the minimum voltage of 2.5\,V, and at 2C a quarter of the capacity stays in the cell.
+
+\Cref{fig:rates} gives the reason. At 1C the salt at the positive collector settles near 260\,mol\,m$^{-3}$ and falls again at the end. At 2C it reaches zero after about half of the discharge. By \cref{eq:bv} the exchange current density vanishes there.
+The back of the electrode stops working, the reaction moves towards the separator, and the remaining part has to carry the full current until its particles are full.
+
+Compare this with \cref{sec:anatomy}: the particles have small gradients, so they are not the reason. A cell with \emph{this} failure is improved by a thinner or more porous positive electrode, not by smaller particles.
+\begin{caution}[The end of validity]
+When $\ce$ approaches zero, assumptions of the model fail, in particular the fitted properties of the electrolyte. The result says that the cell fails, not precisely how.
+\end{caution}
+The estimate of the limiting current in \cref{ch:electrolyte} was 2.3C. The simulation shows depletion at 2C already, since the diffusivity falls in the concentrated region and the reaction is not uniform.
+
+\section{Cooling}
+\plot{cooling}{1}{Discharge at 1C with three heat transfer coefficients on both surfaces.}{fig:cooling}
+The heat transfer coefficient depends on the design. Still air gives a few W\,m$^{-2}$\,K$^{-1}$, a liquid cooling plate several hundred. \Cref{fig:cooling} covers a wide range. With 0.01\,W\,m$^{-2}$\,K$^{-1}$ the cell is practically adiabatic and warms by
+26.7\,K until the temperature limit ends the discharge. With 1 the rise is 5.9\,K, with 100 only 0.07\,K.
+
+The warm cell has the higher voltage, 3.695 against 3.665\,V after 30\,min, because all transport processes accelerate. Cooling costs power. The best temperature is therefore a compromise between losses and ageing, and a controller can use it. Even with the strongest cooling the temperature is
+uniform through the layers to 1\,mK.
+\begin{caution}[One electrode pair]
+The simulation treats a single pair of electrodes whose two surfaces are cooled. In a real cell dozens of pairs share the surface, and heat has to pass all of them. The inner temperature difference of a thick cell is therefore larger than that of this model.
+\end{caution}
+
+\begin{ringkas}
+\item At high currents the salt at the positive collector is exhausted. This limits the cell before the particles do.
+\item The remedy follows from the cause. Simulations show the cause, the voltage alone does not.
+\item A cell with little cooling becomes warm and efficient. Ageing sets the limit.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:lim1} From \cref{tab:rates}, calculate the mean voltage at 0.2C and at 2C.
+\item\label{ex:lim2} Estimate the adiabatic temperature rise at 1C over 35\,min from a mean irreversible heat of 2.9\,W\,m$^{-2}$, a mean reversible heat of 2\,W\,m$^{-2}$ and a heat capacity of 372\,J\,m$^{-2}$\,K$^{-1}$.
+\item\label{ex:lim3} Increase the porosity of the positive electrode from 0.385 to 0.45 and reduce the active material accordingly. How do rate capability and capacity change?
+\end{exercises}
