@@ -68,6 +68,16 @@ current_density = controller.solve(estimator.x).current_density
 defects**. One of them makes the irreversible heat more than twice too large. See
 [docs/porting_notes.md](https://github.com/iput-kcCoding/pylionsimba/blob/main/docs/porting_notes.md), which also maps MATLAB names to Python.
 
+## Documentation
+
+- [Manual](https://github.com/iput-kcCoding/pylionsimba/blob/main/docs/manual/pylionsimba-manual.pdf):
+  installation, options, parameters, results, the examples and all public functions
+- [Textbook](https://github.com/iput-kcCoding/pylionsimba/blob/main/docs/textbook/pylionsimba-textbook.pdf),
+  *Lithium-Ion Cells with pylionsimba*: derivation of the equations, numerical methods,
+  estimation, predictive control and C code, with exercises and solutions
+
+LaTeX sources and scripts are in `docs/manual` and `docs/textbook`.
+
 ## Examples
 
 Scripts in `examples/` save figures to `examples/figures/`. Every script has a notebook of
@@ -182,5 +192,5 @@ The port, its tests and its documentation were developed with the assistance of 
 
 ## License
 
-MIT, see `LICENSE`. This package is derived from LIONSIMBA (MIT, `LICENSE-LIONSIMBA`).
+MIT, see `LICENSE`. The manual and the textbook are under CC BY 4.0, see `docs/LICENSE`. This package is derived from LIONSIMBA (MIT, `LICENSE-LIONSIMBA`).
 PyBaMM, CasADi and acados are dependencies and no code of them is included.

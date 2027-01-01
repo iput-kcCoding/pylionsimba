@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Manual and textbook as PDF, with LaTeX sources and the scripts behind all figures.
+
 ## 0.1.0
 
 First public release.
