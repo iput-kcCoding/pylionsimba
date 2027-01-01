@@ -1,0 +1,32 @@
+{
+ "cases": {
+  "0.25C": {
+   "film_fm": 3.288019182044693,
+   "lost_Ah_m2": 1.9213252158080848e-07,
+   "fraction": 1.0112364484103966e-08,
+   "ratio_separator_collector": 1.1682299339775695,
+   "duration_min": 156.0021537523231,
+   "end": "Maximum state of charge"
+  },
+  "0.5C": {
+   "film_fm": 6.840397151981884,
+   "lost_Ah_m2": 3.997686952413551e-07,
+   "fraction": 2.1040799468638576e-08,
+   "ratio_separator_collector": 1.3694150831818883,
+   "duration_min": 78.0007854808255,
+   "end": "Maximum state of charge"
+  },
+  "1C": {
+   "film_fm": 15.194517422310065,
+   "lost_Ah_m2": 8.880545949330224e-07,
+   "fraction": 4.674081914221364e-08,
+   "ratio_separator_collector": 1.902923560385037,
+   "duration_min": 39.000105471256695,
+   "end": "Maximum state of charge"
+  }
+ },
+ "strong_film_nm": [
+  21.98417894413461,
+  12.57042990234397
+ ]
+}

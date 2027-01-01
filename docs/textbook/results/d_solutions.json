@@ -1,0 +1,50 @@
+{
+ "first3": {
+  "end": "Minimum voltage [V]",
+  "used": 0.6505988328232971,
+  "time": 1171.0984327982758,
+  "c_e": 0.012395987326870958
+ },
+ "prm3": {
+  "positive electrode thickness": 16.932351597224837,
+  "negative particle radius": 1.0909106203342844,
+  "positive particle radius": 0.9838320828823299,
+  "electrolyte conductivity": -9.162849187394961,
+  "electrolyte diffusivity": -30.241147576202998,
+  "separator thickness": 0.4077169726066643
+ },
+ "prm3_plating": -0.005316757619795318,
+ "lim3 reference": {
+  "used": 0.6505988328232971,
+  "end": "Minimum voltage [V]"
+ },
+ "lim3 porous": {
+  "used": 0.8784070570735882,
+  "end": "Minimum voltage [V]"
+ },
+ "pyb3_mV": 1.0985789636743097,
+ "cha4 (3, 1, 3)": {
+  "time": 34.764797169994885,
+  "voltage": 4.092940894309633,
+  "temperature": 17.21683966842653,
+  "plating": 52.893993332469925,
+  "soc_end": 0.8029867832002135,
+  "failed": 0
+ },
+ "cha4 (4, 2, 4)": {
+  "time": 31.998732301406065,
+  "voltage": 4.1059406482791845,
+  "temperature": 18.715986098146857,
+  "plating": 42.910951875021944,
+  "soc_end": 0.8000109893494629,
+  "failed": 0
+ },
+ "cha4 (6, 3, 6)": {
+  "time": NaN,
+  "voltage": 4.117113493948372,
+  "temperature": 21.77515933839402,
+  "plating": 33.31200368042283,
+  "soc_end": 0.7968427759764694,
+  "failed": 0
+ }
+}

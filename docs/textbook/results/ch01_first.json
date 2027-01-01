@@ -1,0 +1,10 @@
+{
+ "termination": "Minimum state of charge",
+ "end_time": 3207.623073411786,
+ "final_voltage": 3.104764825507418,
+ "final_soc": 0.008999826927138962,
+ "temperature_rise": 5.837256311752185,
+ "solve_time": 0.344845745999919,
+ "differential_states": 310,
+ "algebraic_states": 81
+}

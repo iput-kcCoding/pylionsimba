@@ -1,0 +1,167 @@
+\chapter{Simulation}
+\label{ch:simulation}
+
+\section{The solver}
+
+\code{Simulation(model, rtol=1e-6, atol=1e-6)} prepares a model for the solver IDAS of SUNDIALS. \code{atol} applies to the scaled states.
+Each new kind of control compiles the equations once. Reuse the object for all cases with the same model.
+
+\begin{lstlisting}[style=py]
+solution = simulation.solve(
+    t_end,                  # duration or final time [s]
+    current_density=...,    # or power_density=... or voltage=...
+    initial_state=None,     # a State, or None for the rest state of the parameters
+    t_start=0.0,
+    dt=1.0,                 # interval between saved points [s]
+    check_events=True,      # stop at the limits of the cell
+)
+\end{lstlisting}
+
+Exactly one kind of control must be given. \code{dt} only sets the saved points, since the solver chooses its own
+steps. A large \code{dt} saves memory but does not lower the accuracy.
+
+\section{Control inputs}
+\label{sec:inputs}
+
+\begin{manualtable}{P{0.25\textwidth}P{0.20\textwidth}L}{Kinds of control.}{tab:control}
+\thead Argument & \sffamily Unit & \sffamily Remarks \\ \midrule
+\code{current\_density} & \si{A.m^{-2}} & Positive on charge \\
+\code{power\_density} & \si{W.m^{-2}} & Positive on charge, for each cell of a pack \\
+\code{voltage} & \si{V} & Single cells only \\
+\end{manualtable}
+
+Each of them accepts three types of value.
+
+\subsubsection{A number}
+The input is constant until the end or until a limit is reached.
+
+\subsubsection{A sequence of steps}
+\code{PiecewiseConstant} holds each value for its duration. The solver restarts at each step, so the jumps are
+exact.
+\begin{lstlisting}[style=py]
+profile = pylionsimba.PiecewiseConstant(
+    durations=[60, 30, 120],       # [s]
+    values=[-29.23, 0.0, 14.6],    # [A.m-2]
+)
+solution = simulation.solve(210, current_density=profile)
+\end{lstlisting}
+
+\subsubsection{A function of time and voltage}
+The function becomes part of the equations. It must be continuous in time and use operations of CasADi, such as
+\code{casadi.sin}, \code{casadi.fmin} and \code{casadi.if\_else}. Since it also receives the terminal voltage, it
+can describe a feedback law without delay.
+\begin{lstlisting}[style=py]
+import casadi
+
+wave = simulation.solve(600, current_density=lambda t, V: 10 * casadi.sin(t / 30))
+feedback = simulation.solve(
+    3600, current_density=lambda t, V: casadi.fmin(29.23, 100 * (4.15 - V))
+)
+\end{lstlisting}
+
+\begin{note}
+A lambda inside a loop is a new function in each pass and compiles again each time. Define the function once
+outside the loop.
+\end{note}
+
+To apply a current in amps, divide by the electrode area, \code{model.param.A\_cc}.
+
+\section{Stop rules}
+\label{sec:events}
+
+\begin{manualtable}{P{0.33\textwidth}L}{Values of \code{solution.termination}.}{tab:termination}
+\thead Text & \sffamily Cause \\ \midrule
+\code{final time} & The simulation reached \code{t\_end} \\
+\code{Minimum voltage [V]} & \code{"Lower voltage cut-off [V]"} \\
+\code{Maximum voltage [V]} & \code{"Upper voltage cut-off [V]"} \\
+\code{Minimum state of charge} & \code{"Lower state of charge cut-off"} \\
+\code{Maximum state of charge} & \code{"Upper state of charge cut-off"} \\
+\code{Maximum temperature [K]} & \code{"Maximum temperature [K]"} \\
+\code{solver failure} & The equations have no solution from here on, see below \\
+\end{manualtable}
+
+The time of a limit is found by the solver, not rounded to \code{dt}. With \code{check\_events=False} the simulation
+continues beyond the limits. This is useful in a control loop, where the controller enforces them.
+
+A \code{solver failure} usually has a physical cause: the surface of a particle is full or empty, or the salt in one
+electrode is exhausted. The solution up to this time is valid. \textbf{Always check \code{termination} in
+a loop}, since no exception is raised. \code{SolverError} is raised only if the first
+instant has no solution, for example if the requested power exceeds what the cell can deliver.
+
+\section{Protocols}
+\label{sec:protocols}
+
+\code{solution.last\_state} starts the next phase, and \code{+} joins the parts. Limits belong to the parameter set, so
+each limit needs its own model and simulation. They must share options and mesh.
+
+\example{protocol.py}
+\begin{lstlisting}[language={}]
+Constant current: Maximum voltage [V] at 2958 s
+Constant voltage: final time at 4158 s
+State of charge: 0.986
+Last current: 3.5 A.m-2
+\end{lstlisting}
+
+\begin{note}
+There is no stop rule for the current. To end a constant-voltage phase at a small current, solve in short pieces
+and check the last current, or find the time afterwards in the saved data.
+\end{note}
+
+\section{Results}
+\label{sec:results}
+
+\code{solution.t} holds the times, and \code{solution[name]} a variable with \code{entries}. Scalars have the
+shape \code{(times,)}, fields \code{(nodes, times)}. Table~\ref{tab:variables} lists the names.
+\code{solution.variable\_names} returns them for the actual model.
+
+\begin{manualtable}{P{0.66\textwidth}L}{Output variables with the number of nodes at the default mesh.}{tab:variables}
+\thead Name & \sffamily Nodes \\ \midrule
+\code{"Voltage [V]"} & -- \\
+\code{"Current density [A.m-2]"} & -- \\
+\code{"State of charge"} & -- \\
+\code{"Internal resistance [Ohm.m2]"} & -- \\
+\code{"Negative electrode surface potential difference at separator interface [V]"} & -- \\
+\code{"Cell temperature [K]"} & 50, or 1 if lumped \\
+\code{"Electrolyte concentration [mol.m-3]"} & 30 \\
+\code{"Electrolyte potential [V]"} & 30 \\
+\code{"Electrode potential [V]"} & 20 \\
+\code{"Particle concentration [mol.m-3]"} & 20, or 200 with radial nodes \\
+\code{"Particle surface concentration [mol.m-3]"} & 20 \\
+\code{"Average particle concentration flux [mol.m-4]"} & 20 \\
+\code{"Intercalation flux [mol.m-2.s-1]"} & 20 \\
+\code{"Reaction overpotential [V]"} & 20 \\
+\code{"Positive electrode open-circuit potential [V]"} & 10 \\
+\code{"Negative electrode open-circuit potential [V]"} & 10 \\
+\code{"Positive electrode entropic change [V.K-1]"} & 10 \\
+\code{"Negative electrode entropic change [V.K-1]"} & 10 \\
+\code{"SEI film growth [m]"}, \code{"SEI flux [mol.m-2.s-1]"} & 10 \\
+\code{"Reversible heating [W.m-3]"} & 30 \\
+\code{"Irreversible electrochemical heating [W.m-3]"} & 30 \\
+\code{"Ohmic heating [W.m-3]"} & 30 \\
+\end{manualtable}
+
+The potential difference at the separator interface indicates lithium plating, which is possible below zero. This
+manual calls it the \textbf{plating potential}.
+
+Variables are calculated when they are first used. Large studies should therefore only ask for what they need.
+
+\subsection{Export}
+
+\begin{lstlisting}[style=py]
+import numpy as np
+
+names = ["Voltage [V]", "Cell temperature [K]"]
+solution.save_mat("result.mat", names)            # for MATLAB
+table = np.column_stack([solution.t, solution["Voltage [V]"].entries])
+np.savetxt("result.csv", table, delimiter=",", header="Time [s],Voltage [V]", comments="")
+\end{lstlisting}
+
+MATLAB does not allow brackets in names. The variable becomes \code{Voltage\_\_V}, and the struct \code{names} in
+the file holds the original names.
+
+\section{Logging}
+
+The package writes to the logger \code{pylionsimba}. This line shows its messages:
+\begin{lstlisting}[style=py]
+pylionsimba.set_logging_level("INFO")
+\end{lstlisting}

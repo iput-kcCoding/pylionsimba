@@ -1,0 +1,6 @@
+extend = "../../pyproject.toml"
+line-length = 88
+src = ["../../src"]
+
+[lint]
+extend-ignore = ["T20", "S101", "S603"]

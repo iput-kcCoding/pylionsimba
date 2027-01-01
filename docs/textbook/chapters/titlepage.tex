@@ -1,0 +1,29 @@
+\newcommand{\bookauthor}{Iput Kasiyanto} % change here if needed
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+\fill[ink] (current page.south west) rectangle (current page.north east);
+\fill[cB] (current page.north west) rectangle ([yshift=-14mm]current page.north east);
+\node[anchor=north west,text=white!80,font=\sffamily\large] at ([xshift=26mm,yshift=-34mm]current page.north west) {Theory, numerics and applications};
+\node[anchor=north west,text=white,font=\sffamily\bfseries\fontsize{34}{42}\selectfont,text width=160mm,align=left,execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000\relax}] at ([xshift=25mm,yshift=-50mm]current page.north west) {Lithium-Ion Cells with pylionsimba};
+\node[anchor=north west,text=white,font=\sffamily\Large,text width=150mm,align=left,execute at begin node={\hyphenpenalty=10000\relax}] at ([xshift=26mm,yshift=-118mm]current page.north west) {Simulation, estimation and predictive control with the pseudo-two-dimensional model, from the equations to C code};
+\node[anchor=south west,text=white,font=\sffamily\large] at ([xshift=26mm,yshift=26mm]current page.south west) {\bookauthor};
+\end{tikzpicture}
+\end{titlepage}
+\thispagestyle{empty}\vspace*{\fill}{\small\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}%
+Draft of 1 January 2027. Copyright \copyright{} 2027 \bookauthor.
+
+The text and the figures of this book are licensed under the Creative Commons Attribution 4.0
+International licence (CC BY 4.0, \url{https://creativecommons.org/licenses/by/4.0/}). The code in
+its folder \code{code} is distributed under the MIT licence.
+
+pylionsimba is a Python port of LIONSIMBA, a MATLAB toolbox by Marcello Torchio, Lalo Magni, R.
+Bhushan Gopaluni, Richard D. Braatz and Davide M. Raimondo \cite{torchio2016}. This is an
+independent text. It was not reviewed or endorsed by the authors of LIONSIMBA or PyBaMM.
+
+The text was drafted with the assistance of an AI system (Claude). The derivations were worked out
+in one notation for this book, and the numbers come from scripts that were executed. All results are
+simulations. No cell was measured, and no code ran on a real microcontroller. \Cref{app:record}
+states what was run and what was not. A technical review by a specialist is still required before the
+text is used for teaching or published.
+
+All figures were computed or drawn for this book by the scripts in its folder \code{code}.\par}\clearpage

@@ -1,0 +1,197 @@
+\chapter{Models and parameters}
+\label{ch:models}
+
+\section{The cell model}
+\label{sec:model}
+
+\code{LIONSIMBA(options, parameter\_values, var\_pts)} is a P2D model on finite volumes. It contains the
+balances of lithium in the particles, of salt and charge in the electrolyte, of charge in the solid and of
+heat, coupled by the Butler-Volmer equation. Table~\ref{tab:states} gives the size of the system for the default
+options.
+
+\begin{manualtable}{P{0.40\textwidth}P{0.16\textwidth}L}{Unknowns of the default model.}{tab:states}
+\thead Unknown & \sffamily Kind & \sffamily Nodes \\ \midrule
+Salt concentration & differential & 30, in the electrodes and the separator \\
+Mean particle concentration & differential & 20, in the electrodes \\
+Mean flux in the particles & differential & 20, used by the quartic profile \\
+Temperature & differential & 50, with the current collectors \\
+Film growth & differential & 10, used by the SEI option \\
+Solid potential & algebraic & 20, in the electrodes \\
+Electrolyte potential & algebraic & 30, in the electrodes and the separator \\
+Reaction flux & algebraic & 20, in the electrodes \\
+Flux of the side reaction & algebraic & 10, used by the SEI option \\
+Current density & algebraic & 1 \\
+\end{manualtable}
+
+These are 130 differential and 81 algebraic unknowns. Every model contains all of them, including
+those that its options do not use.
+
+\section{Options}
+\label{sec:options}
+
+Options are a dictionary of strings. The first value in each row of Table~\ref{tab:options} is the default. An unknown
+name or value raises \code{OptionError}, and the message lists the valid choices.
+
+\begin{manualtable}{P{0.19\textwidth}P{0.27\textwidth}L}{Options of \code{LIONSIMBA}.}{tab:options}
+\thead Option & \sffamily Value & \sffamily Meaning \\ \midrule
+\code{"thermal"} & \code{"x-full"} & Temperature in every node of all five layers \\
+ & \code{"lumped"} & One temperature, heat is the current times the overpotential \\
+ & \code{"lumped with entropic heat"} & One temperature, with reversible heat \\
+ & \code{"isothermal"} & Constant temperature \\
+\code{"particle"} & \code{"quadratic profile"} & One mean concentration for each particle \\
+ & \code{"quartic profile"} & Mean concentration and mean flux \\
+ & \code{"Fickian diffusion"} & Diffusion equation on radial nodes \\
+\code{"particle mesh"} & \code{"uniform"} & Finite differences of ninth order \\
+ & \code{"Chebyshev"} & Polynomial collocation \\
+\code{"SEI"} & \code{"none"} & No side reaction \\
+ & \code{"tafel"} & Growth of the surface film on charge \\
+\code{"edge values"} & \code{"centroid"} & Voltage from the outermost nodes \\
+ & \code{"extrapolated"} & Voltage extrapolated to the collectors \\
+\code{"MATLAB quirks"} & \code{"true"} & Equations of LIONSIMBA with their defects \\
+ & \code{"false"} & Corrected equations \\
+\end{manualtable}
+
+\begin{manualtable}{P{0.38\textwidth}L}{Recommended combinations.}{tab:recommended}
+\thead Purpose & \sffamily Options besides \code{"MATLAB quirks": "false"} \\ \midrule
+Reproduce a LIONSIMBA study & none, and leave \code{"MATLAB quirks"} at its default \\
+Reference with changing currents & \code{"particle": "Fickian diffusion"}, \code{"particle mesh": "Chebyshev"} \\
+Constant or slowly changing current & default particle model \\
+Plant in a control study & \code{"thermal": "lumped with entropic heat"}, \code{"particle": "Fickian diffusion"} \\
+Comparison with PyBaMM & \code{"thermal": "isothermal"}, \code{"edge values": "extrapolated"}, and the same parameter set in both \\
+\end{manualtable}
+
+\begin{warningbox}
+The isothermal option without a parameter set loads \code{Torchio2016\_isothermal}. Its conductivity
+is about five times lower, as in the isothermal mode of LIONSIMBA. Pass \code{"Torchio2016"} to compare
+isothermal and thermal results.
+\end{warningbox}
+
+\section{Mesh}
+\label{sec:mesh}
+
+The argument \code{var\_pts} replaces the number of nodes in single layers.
+
+\begin{manualtable}{P{0.30\textwidth}P{0.12\textwidth}L}{Mesh variables.}{tab:mesh}
+\thead Key & \sffamily Default & \sffamily Layer \\ \midrule
+\code{"x\_p"}, \code{"x\_s"}, \code{"x\_n"} & 10 & Positive electrode, separator, negative electrode \\
+\code{"x\_cp"}, \code{"x\_cn"} & 10 & Positive and negative current collector \\
+\code{"r\_p"}, \code{"r\_n"} & 10 & Radius of the particles, for Fickian diffusion only \\
+\end{manualtable}
+
+Every layer needs at least 3 nodes. Particles need at least 10 nodes on the uniform mesh and 4 on the Chebyshev
+mesh. In a 1C discharge, ten nodes in each layer give an error of about \SI{0.7}{mV} in the voltage. The error falls by a
+factor of four when the number doubles. The ohmic heat converges more slowly: use 20 to 40 nodes if the
+temperature matters.
+
+\begin{lstlisting}[style=py]
+mesh = {"x_p": 40, "x_s": 20, "x_n": 40}
+model = pylionsimba.LIONSIMBA({"MATLAB quirks": "false"}, "Torchio2016", mesh)
+\end{lstlisting}
+
+\begin{note}
+Repeat an important calculation with twice the number of nodes. The difference between the two results is
+an estimate of the remaining error.
+\end{note}
+
+\section{Parameters}
+\label{sec:parameters}
+
+\subsection{Parameter sets}
+
+The package registers two sets in PyBaMM. They can be loaded by name as soon as pylionsimba is installed.
+
+\begin{manualtable}{P{0.30\textwidth}L}{Parameter sets.}{tab:sets}
+\thead Name & \sffamily Content \\ \midrule
+\code{Torchio2016} & LiCoO\textsubscript{2}/graphite cell of LIONSIMBA, \SI{60}{A.h}, with all thermal and SEI values \\
+\code{Torchio2016\_isothermal} & The same cell with the property functions of the isothermal mode \\
+Sets of PyBaMM & Sets with one active material for each electrode, such as \code{Chen2020} \\
+\end{manualtable}
+
+The cell model needs a thermodynamic factor of one and one active material for each electrode. A set without
+complete thermal data works with \code{"thermal": "isothermal"} only. Missing entries raise
+\code{ParameterError} with the name of the entry.
+
+\begin{note}
+Only \code{Torchio2016}, \code{Torchio2016\_isothermal} and \code{Chen2020} are compared with PyBaMM in the validation. Check
+other sets in the same way, see Section~\ref{sec:ex-pybamm}.
+\end{note}
+
+\subsection{Change a parameter}
+
+A set behaves like a dictionary. Names and units are those of PyBaMM.
+
+\begin{lstlisting}[style=py]
+values = pybamm.ParameterValues("Torchio2016")
+values["Separator thickness [m]"] = 20e-6
+values.update({"Ambient temperature [K]": 283.15, "Initial temperature [K]": 283.15})
+values = pylionsimba.set_initial_soc(values, 0.3)
+\end{lstlisting}
+
+Change parameters \textbf{before} the model is built. A later change of the dictionary has no effect on it.
+
+Besides the entries of PyBaMM, the model reads the entries of Table~\ref{tab:extra}. They are optional unless noted
+otherwise.
+
+\begin{manualtable}{P{0.56\textwidth}P{0.15\textwidth}L}{Additional parameters and their values in \code{Torchio2016}.}{tab:extra}
+\thead Name & \sffamily Value & \sffamily Used for \\ \midrule
+\code{"Lower state of charge cut-off"} & 0.009 & Stop rule \\
+\code{"Upper state of charge cut-off"} & 0.9 & Stop rule \\
+\code{"Maximum temperature [K]"} & 324.87 & Stop rule \\
+\code{"SEI reference current density [A.m-2]"} & 29.23 & SEI option \\
+\code{"SEI current density exponent"} & 2.0 & SEI option \\
+\code{"Initial SEI resistance [Ohm.m2]"} & 0.01 & SEI option \\
+\end{manualtable}
+
+\begin{warningbox}
+The upper cut-off of 0.9 stops a charge at 90\,\%. Set \code{"Upper state of charge cut-off"} to 1.0 for a
+full charge.
+\end{warningbox}
+
+\subsection{Parameters as functions}
+
+Diffusivities, conductivities, exchange-current densities and potentials may be functions. They receive symbols
+and must use arithmetic or the functions of PyBaMM, such as \code{pybamm.exp} and \code{pybamm.tanh}. An
+\code{if} on the value of an argument does not work. Interpolated tables (\code{pybamm.Interpolant}) raise
+\code{ParameterError}: fit a smooth function to the table first.
+
+\begin{manualtable}{P{0.58\textwidth}L}{Arguments of the functions. \code{<electrode>} is \code{Negative} or \code{Positive}.}{tab:functions}
+\thead Parameter & \sffamily Arguments \\ \midrule
+\code{"<electrode> particle diffusivity [m2.s-1]"} & \code{sto, T} \\
+\code{"<electrode> electrode OCP [V]"} & \code{sto} \\
+\code{"<electrode> electrode OCP entropic change [V.K-1]"} & \code{sto} \\
+\code{"<electrode> electrode exchange-current density [A.m-2]"} & \code{c\_e, c\_s\_surf, c\_s\_max, T} \\
+\code{"Electrolyte diffusivity [m2.s-1]"} & \code{c\_e, T} \\
+\code{"Electrolyte conductivity [S.m-1]"} & \code{c\_e, T} \\
+\end{manualtable}
+
+The next script runs the LG M50 cell of PyBaMM with a new diffusivity. It also converts amps to a current density.
+
+\example{other_cell.py}
+\begin{lstlisting}[language={}]
+Area: 0.1027 m2, 5 A = 48.7 A.m-2
+Minimum voltage [V] at 3594 s
+\end{lstlisting}
+
+\begin{warningbox}
+\code{set\_initial\_soc} uses the stoichiometry limits of the set if it has them, and otherwise calculates
+them from the voltage limits. The limits in \code{Torchio2016} are those of LIONSIMBA. They disagree by about
+10\,\% with the balance of lithium in the positive electrode, so the open-circuit voltage at a given
+state of charge depends slightly on the way the cell reached it.
+\end{warningbox}
+
+\section{Packs}
+\label{sec:packs}
+
+\code{SeriesPack} joins several models. The cells carry the same current, and neighbours exchange heat through
+their collectors.
+
+\begin{lstlisting}[style=py]
+cells = [pylionsimba.LIONSIMBA(parameter_values=v) for v in (values_1, values_2)]
+pack = pylionsimba.Simulation(pylionsimba.SeriesPack(cells))
+solution = pack.solve(3600, current_density=-29.23)
+solution["Voltage [V]"]           # voltage of the pack
+solution["Cell 1 voltage [V]"]    # the name continues in lower case
+\end{lstlisting}
+
+Each cell must be a separate object. The stop rules of all cells are active, and \code{termination} names the
+cell. Voltage control is only available for a single cell. Parallel cells are not supported.

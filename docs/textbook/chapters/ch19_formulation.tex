@@ -1,0 +1,85 @@
+\chapter{Fast charging as an optimal control problem}\label{ch:formulation}
+\begin{objectives}
+\item translate the limits of a cell into constraints on the states of a model;
+\item write the charging problem for a moving horizon and transcribe it to a nonlinear programme;
+\item read a solution and its multipliers.
+\end{objectives}
+
+\section{What limits the charging current?}
+Three limits matter during charging: the voltage, the temperature and the plating potential of \cref{sec:plating}. Only the first two can be measured. The usual protocol, constant current and constant voltage, respects the voltage by construction. The other two are respected only if the
+current was chosen low enough for the worst case. Several authors have formulated charging as an optimal control problem with an electrochemical model instead \cite{klein2011,perez2017}. Reviews describe the underlying ageing mechanisms \cite{tomaszewska2019}.
+
+Nonlinear model predictive control (NMPC) solves such a problem at every sample, applies the first input and repeats the calculation with the next estimate (\cref{fig:loop}).
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[font=\small,>=Stealth,thick,node distance=18mm,
+ b/.style={draw=cA,fill=cA!8,rounded corners=1mm,minimum height=11mm,minimum width=27mm,align=center}]
+\node[b] (mpc) {NMPC\\[-2pt]\footnotesize optimal control}; \node[b,draw=cB,fill=cB!8,right=of mpc] (cell) {cell}; \node[b,right=of cell] (ekf) {Kalman filter};
+\draw[->] (mpc)--(cell) node[midway,below]{$\icell_k$}; \draw[->] (cell)--(ekf) node[midway,above]{$V_k,T_k$};
+\draw[->] (ekf.south)--++(0,-8mm)-|(mpc.south) node[near start,below]{$\hat x_k$: charge, concentrations, temperature};
+\draw[->] ($(mpc.east)!.5!(cell.west)$)--++(0,12mm)-|(ekf.north);
+\draw[<-] (mpc.west)--++(-15mm,0) node[above,midway]{limits};
+\end{tikzpicture}
+\caption{The closed loop.}\label{fig:loop}\end{figure}
+
+\section{Formulation}
+Let $v=u/u_{\max}$ be the scaled current. The problem for the present estimate $\hat x$ and the last input $u_{-1}$ is
+\begin{equation}
+\begin{aligned}
+\min_{x,u,\varepsilon}\quad&\sum_{k=0}^{N-1}\Bigl(w_\soc(\soc_k-\soc^*)^2+w_uv_k^2+w_\Delta(v_k-v_{k-1})^2+w_\varepsilon\norm{\varepsilon_k}^2\Bigr)+w_N(\soc_N-\soc^*)^2\\
+\text{subject to}\quad&x_0=\hat x,\qquad x_{k+1}=\Phi(x_k,u_k),\qquad0\le u_k\le u_{\max},\qquad\underline x\le x_{k}\le\overline x,\\
+&c(x_k,u_k)\le\varepsilon_k^{(1)},\qquad c(x_{k+1},u_k)\le\varepsilon_k^{(2)},
+\end{aligned}\label{eq:ocp}
+\end{equation}
+with the scaled limits
+\begin{equation}
+c(x,u)=\Bigl(\frac{V(x,u)-V_{\max}}{0.1\,\mathrm V},\;\frac{T(x)-T_{\max}}{10\,\mathrm K},\;\frac{\eta_{\min}-\eta_{\mathrm{pl}}(x,u)}{0.1\,\mathrm V}\Bigr).\label{eq:limits}
+\end{equation}
+\begin{table}[htbp]\centering\small
+\caption{Settings of the studies in \cref{ch:charging}.}\label{tab:settings}
+\begin{tabular}{@{}ll@{\qquad}ll@{}}\toprule
+Sample time, horizon & 20\,s, $N=15$ & $w_\soc,w_N$ & 100, 1000\\
+$u_{\max}$ & 58.46\,A\,m$^{-2}$ (2C) & $w_u,w_\Delta$ & $10^{-3}$, 10\\
+$V_{\max}$, $T_{\max}$ & 4.2\,V, 35\,°C & $w_\varepsilon$ & $10^4$\\
+$\eta_{\min}$ & 20\,mV & Target $\soc^*$ & 80\,\%\\\bottomrule
+\end{tabular}\end{table}
+Four decisions deserve an explanation.
+\begin{itemize}
+\item \textbf{The cost is a distance, not a time.} A problem with minimal time has a changing horizon. The quadratic distance to the target with a large weight demands the highest current that the limits allow as long as the target is far away, which is the same in effect.
+\item \textbf{Limits are checked at both ends of an interval.} The voltage jumps with the current. A limit that is only checked before the jump would be violated right after it.
+\item \textbf{Limits are soft.} The estimate may lie outside the limits because of noise. With hard limits the problem would then have no solution. The penalty is quadratic, so small violations remain.
+\item \textbf{The box for the states} protects the model. Outside of it, logarithms and roots are undefined.
+\end{itemize}
+\begin{proposition}\label{prop:soft}
+Let $\lambda\ge0$ be the multiplier of a soft limit with the penalty $w_\varepsilon\varepsilon^2$. At the solution, $\varepsilon=\lambda/(2w_\varepsilon)$.
+\end{proposition}
+\begin{proof}
+The Lagrangian contains $w_\varepsilon\varepsilon^2-\lambda\varepsilon$ as the only terms with $\varepsilon$. Its derivative vanishes at the solution.
+\end{proof}
+The violation is proportional to the force with which the cost pushes against the limit. A margin in $V_{\max}$, $T_{\max}$ and $\eta_{\min}$ covers it together with the error of the model.
+
+\section{Transcription}
+In \emph{multiple shooting} \cite{bock1984} the states at all samples are variables of the optimisation, and the model enters as an equality constraint. The problem is larger than one in the inputs alone, but each constraint involves only neighbours. The structure makes it fast to solve, and
+it is robust for models that react sensitively to the initial state. \Cref{eq:ocp} has $14\cdot16$ states, 15 inputs and 90 slack variables, which gives 329 variables and 314 constraints.
+
+\code{ChargingController} passes the problem to the interior-point method IPOPT \cite{wachter2006}. It needs first and second derivatives, which CasADi generates.
+\snippet{ch20_closed_loop.py}{single}{Three optimal control problems}{lst:single}
+
+\section{Reading a solution}
+\plot{plans}{1}{Solutions of \cref{eq:ocp} for three initial states. The dotted line is the temperature limit.}{fig:plans}
+\Cref{fig:plans} shows three plans. At 20\,\% no limit is near, and the plan is the maximum current. At 50\,\% and 34\,°C the plan is the same. It looks surprising so close to the limit of 35\,°C. The model explains it: at this charge the reversible heat on charge is negative, so the temperature falls at first and stays below the limit within the
+horizon. At 72\,\% and 35\,°C the plan starts at 35\,A\,m$^{-2}$ and ends at 20, as it approaches the target.
+
+The solver needed 17 to 20 iterations. Only the first value of each plan is applied.
+
+\begin{ringkas}
+\item Plating and temperature limit the current, but only a model can predict them.
+\item The cost rewards progress of the charge. The limits are soft and are checked at both ends of each interval.
+\item Multiple shooting keeps the states as variables and gives a sparse problem.
+\item The first input is applied. The rest of the plan serves as the initial guess for the next problem.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:for1} Count variables and constraints of \cref{eq:ocp} for $N=30$.
+\item\label{ex:for2} With the penalty $w_\varepsilon=10^4$, a violation of the temperature limit of 0.05\,K remains. How large is the multiplier of the scaled limit? Which $w_\varepsilon$ reduces the violation to 0.01\,K, if the multiplier does not change?
+\item\label{ex:for3} A linear penalty $\rho\,\varepsilon$ with $\varepsilon\ge0$ is called exact. Show that $\varepsilon=0$ if $\rho>\lambda$. What is its disadvantage for the solver?
+\item\label{ex:for4} Why is the last input $u_{-1}$ part of the problem?
+\end{exercises}

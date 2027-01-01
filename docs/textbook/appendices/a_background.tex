@@ -1,0 +1,32 @@
+\chapter{Mathematical background}\label{app:background}
+\section{Conservation laws and the divergence theorem}
+Let $c$ be the amount of a quantity per volume, $N$ its flux and $s$ its source. For every interval $[x_1,x_2]$
+\[
+\od{}{t}\int_{x_1}^{x_2}c\,\dd x=N(x_1)-N(x_2)+\int_{x_1}^{x_2}s\,\dd x.
+\]
+If $N$ is differentiable, the right-hand side is $\int(-\partial_xN+s)\,\dd x$, and since the interval is arbitrary, $\partial_tc=-\partial_xN+s$. The integral form is more general, because it also holds across a jump of the material. Finite volumes use it directly.
+
+\section{Diffusion in a sphere after a step}\label{sec:stepsolution}
+This section derives \cref{eq:exactstep}. With $\rho=r/R$, $\tau=\Ds t/R^2$ and $c=\cs-\cs(0)$ in units of $-jR/\Ds$, the problem is
+\[
+\pd c\tau=\frac1{\rho^2}\pd{}\rho\Bigl(\rho^2\pd c\rho\Bigr),\qquad\pd c\rho\Bigr|_{\rho=1}=1,\qquad c(\rho,0)=0.
+\]
+The mean grows as $3\tau$. The function $c_\infty=3\tau+\frac12\rho^2-\frac3{10}$ satisfies the equation and the boundary condition, and the mean of its last two terms is zero. The remainder $w=c-c_\infty$ satisfies the equation with zero flux. Its separated solutions are $\ee^{-\lambda^2\tau}\sin(\lambda\rho)/\rho$. The condition $\partial_\rho w=0$ at $\rho=1$
+requires $\lambda\cos\lambda-\sin\lambda=0$, or $\tan\lambda=\lambda$. The functions are orthogonal with the weight $\rho^2$. The expansion of $-c_\infty(\rho,0)$ gives at the surface the coefficients $-2/\lambda_k^2$. With $c_\infty-3\tau=\frac15$ at $\rho=1$, this is \cref{eq:exactstep}. At $\tau=0$ the series gives $2\sum\lambda_k^{-2}=\frac15$, so the surface starts at the mean.
+
+\section{Newton's method}
+To solve $g(z)=0$, linearise and iterate $z\leftarrow z-\alpha\,g_z^{-1}g(z)$. With $\alpha=1$ the error is squared in every step near a solution with regular $g_z$. Far away the step may be too long. A damped method reduces $\alpha$ until $\norm{g}$ decreases. It is used for the consistent start in \cref{ch:dae}.
+
+\section{Optimality conditions}
+For $\min f(w)$ subject to $g(w)=0$ and $h(w)\le0$, a solution at which the gradients of the active constraints are linearly independent satisfies the conditions of Karush, Kuhn and Tucker:
+\[
+\nabla f+\nabla g\,\mu+\nabla h\,\lambda=0,\quad g=0,\quad h\le0,\quad\lambda\ge0,\quad\lambda_ih_i=0.
+\]
+A multiplier $\lambda_i$ tells by how much the optimal cost falls if the limit $i$ is relaxed by one unit. For convex problems the conditions are also sufficient.
+
+\section{Gaussian random variables}
+Let $x\sim\mathcal N(\hat x,P)$ and $y=Hx+v$ with independent $v\sim\mathcal N(0,R)$. Then $x$ given $y$ is Gaussian with the mean $\hat x+K(y-H\hat x)$ and the covariance $(I-KH)P$, where $K=PH\T(HPH\T+R)^{-1}$. This is \cref{eq:correct} for a linear measurement. A linear map $x\mapsto Fx+w$ changes the covariance to $FPF\T+Q$, which is \cref{eq:predict}.
+
+\section{Automatic differentiation}
+A program that evaluates a function is a sequence of elementary operations. The chain rule, applied to each of them, yields exact derivatives without difference quotients. In forward mode one sweep gives a directional derivative $f_x\,s$, and in reverse mode one sweep gives $\bar y\T f_x$. Both cost a small multiple of one evaluation of $f$. CasADi also determines the
+pattern of zeros, so that independent columns share a sweep \cite{andersson2019}.

@@ -1,0 +1,65 @@
+\chapter{Solvers for real time}\label{ch:solvers}
+\begin{objectives}
+\item explain sequential quadratic programming and the real-time iteration;
+\item solve the same problem with IPOPT and with acados and compare the results;
+\item choose the algorithm for a given sample time.
+\end{objectives}
+
+\section{Sequential quadratic programming}
+Write \cref{eq:ocp} as $\min\,\frac12\norm{r(w)}^2$ subject to $g(w)=0$ and $h(w)\le0$, where $w$ contains all variables. Sequential quadratic programming (SQP) linearises the functions at the present point $w$ and solves
+\begin{equation}
+\min_{\Delta w}\ \tfrac12\Delta w\T B\,\Delta w+\nabla f\T\Delta w\quad\text{s.t.}\quad g+\nabla g\T\Delta w=0,\quad h+\nabla h\T\Delta w\le0.\label{eq:sqp}
+\end{equation}
+Then $w\leftarrow w+\alpha\,\Delta w$. For a cost in the form of least squares the Gauss--Newton matrix $B=J\T J$ with $J=\partial r/\partial w$ is an approximation of the Hessian that needs first derivatives only and is always positive semidefinite.
+\begin{proposition}\label{prop:sqp}
+A point with $\Delta w=0$ as the solution of \cref{eq:sqp} satisfies the optimality conditions of the nonlinear problem, for every $B$.
+\end{proposition}
+\begin{proof}
+The conditions of \cref{eq:sqp} for $\Delta w=0$ are $\nabla f+\nabla g\,\mu+\nabla h\,\lambda=0$, $g=0$, $h\le0$, $\lambda\ge0$ and $\lambda\T h=0$. These are the conditions of the original problem.
+\end{proof}
+The approximation of the Hessian changes the way to the solution, and its speed, but not the solution.
+
+\section{Real-time iteration}
+Two successive problems in the loop differ only by one sample. The shifted solution of the last one is a good starting point, so a single SQP step is often enough. This is the \emph{real-time iteration} (RTI) \cite{diehl2005}. Its cost is constant: one linearisation and one quadratic programme per sample. The error of one sample
+is corrected in the next one, and the iteration converges while the process moves on.
+
+acados \cite{verschueren2022} generates C code for the problem, linearises it along the horizon and solves \cref{eq:sqp} with HPIPM \cite{frison2020}, an interior-point method that exploits the structure of the horizon. \code{AcadosChargingController} sets up exactly \cref{eq:ocp}, with the same Runge--Kutta map. The limits at the end of an
+interval need the input of the previous stage, which is therefore carried as an additional state.
+
+\section{Do they agree?}
+Fifteen random initial states, each from a cold start, give the same first answer to the question. IPOPT and the converged SQP method differ by at most $8\cdot10^{-6}$\,A\,m$^{-2}$ in any input of the plan. Two different algorithms in two programs agree on the solution, which makes an error in the formulation of either of them unlikely.
+\begin{table}[htbp]\centering\small
+\caption{Warm charge of \cref{tab:warm} with three solvers. Times on one core of an Intel Xeon at 2.1\,GHz. IPOPT evaluates the model in four threads.}\label{tab:solvers}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+& charging & highest & \multicolumn{3}{c}{solve time [ms]}\\
+Solver & time [min] & temp. [°C] & first & mean & largest\\\midrule\rows{solvers}\bottomrule
+\end{tabular}\end{table}
+\plot{solvers}{1}{Left: solve time in every sample. Right: difference of the applied current from the run with IPOPT.}{fig:solvers}
+In the closed loop (\cref{tab:solvers,fig:solvers}) the real-time iteration needs 5\,ms per sample, and its current differs from that of IPOPT by at most 0.14\,A\,m$^{-2}$, or 0.3\,\%. The charging times are equal.
+
+The fully converged SQP method is less convincing. It needs up to 194 iterations in the test with random states. In one sample of the charge it did not converge, and the fallback of the controller applied a low current for 20\,s. This costs 0.7\,min. The slow convergence comes from the Gauss--Newton matrix, which ignores the curvature of the active limits.
+\begin{keyidea}
+Convergence to high accuracy is not the goal in a loop. One step per sample with a good starting point beats many steps with an old measurement.
+\end{keyidea}
+IPOPT with second derivatives converges reliably in about 20 iterations. Its time of one to three seconds would still fit into a sample of 20\,s on a PC. Its memory and its libraries do not fit into a microcontroller. It serves as the reference.
+
+\section{Practical advice}
+\begin{itemize}
+\item \textbf{Scale everything} to the order of one: states, inputs, limits.
+\item \textbf{Count failures.} A controller needs a fallback for a solver that does not converge. Here it is a low current.
+\item \textbf{Record the version} of acados and CasADi together. The results here belong to acados at commit \code{48e223e} and CasADi 3.8.1. acados prints a warning that it was not tested with this version of CasADi.
+\item \textbf{Measure the slowest sample}, not the mean.
+\end{itemize}
+Condensing eliminates the states from \cref{eq:sqp}. Full and partial condensing both took between 4 and 6\,ms here, with the same result. Partial condensing gains for longer horizons.
+
+\begin{ringkas}
+\item SQP solves a sequence of quadratic programmes. The Gauss--Newton matrix avoids second derivatives.
+\item The real-time iteration takes one step per sample. In this application its error is negligible.
+\item IPOPT and acados agree to $10^{-5}$\,A\,m$^{-2}$ on the same problem.
+\item acados with real-time iterations needs 5\,ms, IPOPT one to three seconds.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:sol1} Show that the Gauss--Newton matrix equals the exact Hessian of the cost if $r$ is linear. Which terms of the Hessian of the Lagrangian are still missing?
+\item\label{ex:sol2} With horizon 15, one input and 15 states per stage, how large is the quadratic programme after full condensing, without slack variables?
+\item\label{ex:sol3} The sample time is 20\,s, and the solution takes 5\,ms. Why may one nevertheless want a faster solver?
+\end{exercises}

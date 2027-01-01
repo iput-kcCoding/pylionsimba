@@ -1,0 +1,105 @@
+% Lithium-Ion Cells with pylionsimba
+% Compile with pdflatex only (three runs); no bibtex, no shell-escape.
+% The style files mpctext.sty, mpcbook.sty and pybammextras.tex are those of the PyBaMM book.
+\documentclass[10pt,oneside]{book}
+\usepackage{mpctext}
+\usepackage[english]{babel}
+\idfalse
+% tlmgr install inconsolata, if the font is missing; the book compiles without it
+\IfFileExists{inconsolata.sty}{\usepackage[scaled=0.92,varqu,hyphenate]{inconsolata}}{}
+\input{pybammextras}
+\hypersetup{pdftitle={Lithium-Ion Cells with pylionsimba},pdfauthor={Iput Kasiyanto},bookmarksnumbered}
+
+% ---- Commands of this book
+\usepackage{mathtools,float}
+\graphicspath{{figures/}}
+\newcommand{\code}[1]{\py{#1}}
+\newcommand{\abs}[1]{\left\lvert#1\right\rvert}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ee}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\iloc}{i_{\mathrm r}}
+\newcommand{\icell}{i}
+\newcommand{\keff}{\kappae^{\mathrm{eff}}}
+\newcommand{\Deff}{\De^{\mathrm{eff}}}
+\newcommand{\Tref}{T_{\mathrm{ref}}}
+\newcommand{\Rg}{R_{\mathrm g}}
+\newcommand{\soc}{z}
+\newcommand{\half}{\tfrac12}
+\DeclareMathOperator{\trace}{tr}
+\DeclareMathOperator{\eig}{eig}
+\DeclareMathOperator{\cond}{cond}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\lstset{literate={°}{{$^\circ$}}1}
+% \unit{A} is a thin space and an upright unit here, not the siunitx command
+\AtBeginDocument{\RenewDocumentCommand{\unit}{m}{\,\mathrm{#1}}}
+\AddToHook{env/theorem/begin}{\tolerance=2000\emergencystretch=6em}
+\newenvironment{keyidea}[1][Key idea]{\begin{ide}{#1}}{\end{ide}}
+\newenvironment{caution}[1][Caution]{\begin{awas}{#1}}{\end{awas}}
+\newenvironment{tryit}[1][Try it]{\begin{coba}{#1}}{\end{coba}}
+\renewtcolorbox{objectives}{enhanced,breakable,colback=cA!5,colframe=cA,boxrule=0pt,leftrule=3pt,sharp corners,
+  before upper={\textbf{Learning objectives}\par\smallskip\begin{itemize}},after upper={\end{itemize}}}
+\newlist{exerciselist}{enumerate}{1}
+\setlist[exerciselist]{label=\textbf{\thechapter.\arabic*},ref=\thechapter.\arabic*,leftmargin=3em,itemsep=3pt}
+\crefname{exerciselisti}{Exercise}{Exercises}
+\renewenvironment{exercises}{\section*{Exercises}\addcontentsline{toc}{section}{Exercises}%
+  \begin{exerciselist}}{\end{exerciselist}}
+% \plot{file}{width}{caption}{label}; \example{key}{caption}{label} is a figure of one example
+\newcommand{\plot}[4]{\begin{figure}[htbp]\centering\includegraphics[width=#2\linewidth]{#1}\caption{#3}\label{#4}\end{figure}}
+\makeatletter\renewcommand{\rows}[1]{\@@input tables/#1.tex }\makeatother
+\usepackage{longtable}
+\newcommand{\csnippet}[4]{\lstinputlisting[language=C,style=ccode,rangeprefix=/*\ snippet:\ ,rangesuffix=\ */,
+  includerangemarker=false,linerange=#2-end,caption={#3 (\texttt{\detokenize{#1}})},label={#4}]{code/#1}}
+\newcommand{\minus}{\text{-}}
+
+\begin{document}
+\frontmatter
+\input{chapters/titlepage}
+\tableofcontents
+\input{chapters/preface}
+
+\mainmatter
+\part{The model of Doyle, Fuller and Newman}
+\include{chapters/ch01_first}
+\include{chapters/ch02_porous}
+\include{chapters/ch03_electrolyte}
+\include{chapters/ch04_particles}
+\include{chapters/ch05_kinetics}
+\include{chapters/ch06_heat}
+\include{chapters/ch07_sei}
+
+\part{Numerical solution}
+\include{chapters/ch08_volumes}
+\include{chapters/ch09_radial}
+\include{chapters/ch10_dae}
+
+\part{Using the model}
+\include{chapters/ch11_parameters}
+\include{chapters/ch12_operation}
+\include{chapters/ch13_limits}
+\include{chapters/ch14_packs}
+\include{chapters/ch15_validation}
+\include{chapters/ch16_pybamm}
+
+\part{Estimation, control and embedded code}
+\include{chapters/ch17_reduced}
+\include{chapters/ch18_filter}
+\include{chapters/ch19_formulation}
+\include{chapters/ch20_charging}
+\include{chapters/ch21_solvers}
+\include{chapters/ch22_embedded}
+
+\appendix
+\part{Appendices}
+\include{appendices/a_background}
+\include{appendices/b_notation}
+\include{appendices/c_map}
+\include{appendices/d_solutions}
+\include{appendices/e_record}
+
+\backmatter
+\renewcommand{\bibname}{References}
+\clearpage\phantomsection\addcontentsline{toc}{chapter}{\bibname}
+\input{refs}
+\end{document}

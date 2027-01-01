@@ -1,0 +1,10 @@
+{
+ "areal_heat_capacity": 371.88800000000003,
+ "lumped_heat_capacity": 444.6488053197926,
+ "lumped_per_area": 216.618076324959,
+ "cooling_lumped_per_area": 0.43432856999999997,
+ "area": 2.0526855969893942,
+ "cooling_area": 0.005943599999999999,
+ "biot": 9.65e-05,
+ "time_constant_lumped": 498.7424067566151
+}

@@ -1,0 +1,103 @@
+\chapter{Embedded code}
+\label{ch:embedded}
+
+\section{Export}
+
+\code{export\_c} writes the step map, the outputs and their derivatives as C code. This is all that an extended Kalman
+filter needs.
+
+\example{export_code.py}
+\begin{lstlisting}[language={}]
+Substeps of 10 s: 5
+['reduced_model.c', 'reduced_model.h']
+compiled
+\end{lstlisting}
+
+\begin{manualtable}{P{0.27\textwidth}P{0.18\textwidth}L}{Exported functions.}{tab:cfunctions}
+\thead Function & \sffamily Inputs & \sffamily Results \\ \midrule
+\code{step} & state, current & Next state \\
+\code{outputs} & state, current & The six outputs of Section~\ref{sec:reduced} \\
+\code{step\_sensitivity} & state, current & Next state, derivatives with respect to state and current \\
+\code{outputs\_sensitivity} & state, current & Outputs, derivatives with respect to state and current \\
+\end{manualtable}
+
+All functions have the same interface. \code{arg} and \code{res} are arrays of pointers, and \code{iw} and \code{w} are work arrays that
+the caller provides. The function \code{step\_work} returns their sizes.
+
+\begin{lstlisting}[language=C]
+#include "reduced_model.h"
+
+static casadi_real x[14], x_next[14], current;
+static casadi_real w[SIZE_W];
+static casadi_int iw[SIZE_IW];
+
+int advance(void) {
+    const casadi_real *arg[SIZE_ARG] = {x, &current};
+    casadi_real *res[SIZE_RES] = {x_next};
+    return step(arg, res, iw, w, 0);
+}
+\end{lstlisting}
+
+Choose the sizes at least as large as the values of \code{step\_work}. Jacobians are stored by columns and without their
+structural zeros. \code{step\_sensitivity\_sparsity\_out} describes the pattern.
+
+\begin{note}
+The name \code{step} is common. If it collides with other code of a project, compile the generated file separately and rename
+the symbols with \code{objcopy -{}-redefine-sym}, or generate the function with CasADi under another name.
+\end{note}
+
+\section{Single precision}
+\label{sec:float}
+
+\code{real="float"} halves the memory. Two compiler options are then essential:
+
+\begin{lstlisting}[style=sh]
+arm-none-eabi-gcc -mcpu=cortex-m7 -mfpu=fpv5-sp-d16 -mfloat-abi=hard -Os \
+    -fsingle-precision-constant -include tgmath.h -c reduced_model.c
+\end{lstlisting}
+
+The generated code contains constants without suffix and calls functions such as \code{exp}. By the rules of C these are double
+precision. On a processor with a single-precision unit they are emulated, and the filter needs about 14 times as many instructions.
+Look for \code{\_\_aeabi\_dmul} in the map file to detect this.
+
+\section{A complete filter}
+
+The folder \code{docs/textbook/code/c} of the repository contains a Kalman filter in C around the exported code, and a
+test program. Chapter 22 of the textbook explains it.
+
+\begin{lstlisting}[language=C]
+ekf_update(&filter, voltage, temperature, old_current);   /* V, K, A/m2 */
+soc = ekf_soc(&filter);
+ekf_predict(&filter, new_current);                        /* A/m2 */
+\end{lstlisting}
+
+\begin{manualtable}{P{0.30\textwidth}P{0.09\textwidth}P{0.09\textwidth}P{0.09\textwidth}P{0.14\textwidth}L}{Filter for a Cortex-M7, GCC 13.2, sample time \SI{10}{s}. Instructions per sample were counted in the emulator QEMU.}{tab:footprint}
+\thead Real type & \sffamily Option & \sffamily Flash & \sffamily RAM & \sffamily Instructions & \sffamily Time [ms] \\
+\rowcolor{HeadGrey} & & \sffamily [kB] & \sffamily [kB] & \sffamily [million] & \sffamily at 480 MHz \\ \midrule
+double & \code{-Os} & 231 & 46.8 & 1.4 & 3.0 \\
+double & \code{-O2} & 259 & 46.8 & 1.4 & 2.9 \\
+float, without the two options & \code{-Os} & 193 & 23.5 & 20.8 & 43.3 \\
+float & \code{-Os} & 186 & 23.5 & 1.5 & 3.2 \\
+float & \code{-O2} & 215 & 23.5 & 1.5 & 3.0 \\
+\end{manualtable}
+
+The C filter and the Python filter differ by \num{2e-15} in the state of charge in double and by \num{3e-5} in single
+precision.
+
+\begin{warningbox}
+The times are \textbf{estimates} with one instruction per cycle. No code has run on a real microcontroller. Wait states of the
+flash can make it several times slower. Measure the worst case on the target with the cycle counter
+\code{DWT->CYCCNT}.
+\end{warningbox}
+
+\section{Integration in a project}
+
+\begin{enumerate}
+  \item Add the generated files and the filter to the project, and link the mathematical library.
+  \item Put the work arrays in the fastest memory with enough space.
+  \item Run the filter in a task of low priority. Protection against voltage, current and temperature stays in
+    hardware or in a separate simple task.
+  \item Replay recorded data through the target and compare the result with Python before the first test with a cell.
+\end{enumerate}
+
+The memory of an exported acados controller is not examined in this release.

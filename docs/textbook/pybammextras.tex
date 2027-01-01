@@ -1,0 +1,42 @@
+% Additions for this book. Listings and cross-references are set in mpcbook.sty and mpctext.sty.
+\usetikzlibrary{fit,patterns}
+\sisetup{range-phrase={ to },range-units=single}
+\usepackage{multirow}
+\raggedbottom
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{doi}
+% Python is the default language of the listings in this book
+\lstset{style=book}
+
+% ---- Mathematics
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\pdd}[2]{\frac{\partial^2 #1}{\partial #2^2}}
+\newcommand{\od}[2]{\frac{\dd #1}{\dd #2}}
+\newcommand{\n}{\mathrm{n}}
+\newcommand{\s}{\mathrm{s}}
+\newcommand{\p}{\mathrm{p}}
+\newcommand{\ce}{c_{\mathrm{e}}}
+\newcommand{\cs}{c_{\mathrm{s}}}
+\newcommand{\csurf}{c_{\mathrm{ss}}}
+\newcommand{\cmax}{c_{\max}}
+\newcommand{\phie}{\phi_{\mathrm{e}}}
+\newcommand{\phis}{\phi_{\mathrm{s}}}
+\newcommand{\ie}{i_{\mathrm{e}}}
+\newcommand{\is}{i_{\mathrm{s}}}
+\newcommand{\iapp}{i_{\mathrm{app}}}
+\newcommand{\De}{D_{\mathrm{e}}}
+\newcommand{\Ds}{D_{\mathrm{s}}}
+\newcommand{\kappae}{\kappa_{\mathrm{e}}}
+\newcommand{\tplus}{t_{+}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\epse}{\varepsilon_{\mathrm{e}}}
+\newcommand{\epss}{\varepsilon_{\mathrm{s}}}
+\newcommand{\Bt}{\mathcal{B}}
+\newcommand{\Uocp}{U}
+\newcommand{\avg}[1]{\overline{#1}}
+\newcommand{\order}[1]{\mathcal{O}\!\left(#1\right)}
+\DeclareMathOperator{\arsinh}{arsinh}
+\DeclareMathOperator{\erfc}{erfc}
+\DeclareMathOperator{\diag}{diag}
+\newcommand{\vect}[1]{\bm{#1}}

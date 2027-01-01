@@ -1,0 +1,59 @@
+\chapter{pylionsimba and PyBaMM}\label{ch:pybamm}
+\begin{objectives}
+\item set up the same problem in both packages;
+\item interpret differences in accuracy and speed;
+\item choose the suitable tool.
+\end{objectives}
+
+\section{The same cell twice}
+PyBaMM \cite{sulzer2021} is the most widely used open package for models of this kind. Its Doyle--Fuller--Newman model contains the same physics. Three details have to be aligned before a comparison is fair.
+\begin{enumerate}
+\item The current has the opposite sign.
+\item PyBaMM orders the layers from the negative to the positive electrode.
+\item Both must use the same parameter values. pylionsimba reads them from PyBaMM, so this is automatic.
+\end{enumerate}
+\snippet{ch16_pybamm.py}{both}{One cell in two packages}{lst:both}
+\plot{codes}{1}{Discharge at 1C in both packages.}{fig:codes}
+
+\section{Accuracy}
+\begin{table}[htbp]\centering\small
+\caption{RMS error of the voltage in mV against the extrapolated solution of the same package, and difference between both on equal meshes. Isothermal discharge of 30\,min at 1C.}\label{tab:codes}
+\begin{tabular}{@{}rrrr@{}}\toprule
+Nodes per layer & pylionsimba & PyBaMM & difference\\\midrule\rows{mesh_codes}\bottomrule
+\end{tabular}\end{table}
+The limits of both packages agree within 0.04\,mV (\cref{tab:codes}). Two independent programs thus solve the same equations, which is the best evidence that this book offers for the correctness of the code.
+
+On a given mesh the results differ. PyBaMM converges with first order in this test and pylionsimba with second order. With the usual 20 nodes the errors are 2.6 and 0.2\,mV. The difference lies in the treatment of nodes and boundaries, not in the physics. We did not trace it
+to a single formula. It applies to the default settings of PyBaMM 26.12 for this cell, and other spatial methods of PyBaMM may behave differently.
+
+\section{Speed}
+\begin{table}[htbp]\centering\small
+\caption{Time of one repeated solve, with 20 nodes per layer and tolerance $10^{-7}$. Setup is the time for building the model and compiling functions. The error refers to the converged full model.}\label{tab:speed}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Model & error [mV] & setup [s] & solve [ms]\\\midrule\rows{speed}\bottomrule
+\end{tabular}\end{table}
+PyBaMM is faster (\cref{tab:speed}). Its solver is compiled and tuned for this purpose, whereas pylionsimba evaluates its functions in the virtual machine of CasADi. The radial meshes differ, too: 6 nodes in PyBaMM and 12 Chebyshev nodes in the first row. The single-particle models of PyBaMM are faster still and lose accuracy: 12\,mV with electrolyte (SPMe, \cite{marquis2019}) and 85\,mV without.
+For this cell the electrolyte cannot be neglected.
+
+\section{Which one?}
+\begin{table}[htbp]\centering\small
+\caption{Guidance for the choice.}\label{tab:choice}
+\begin{tabularx}{\linewidth}{@{}LL@{}}\toprule
+pylionsimba & PyBaMM\\\midrule
+Repeat or continue work with LIONSIMBA & New projects without this history\\
+Read and change a complete model in a few hundred lines & Combine many submodels: degradation, composites, phase change\\
+Current, power, voltage or a feedback law as the input & Experiments in text form, drive cycles, parameter studies\\
+Reduced model, Kalman filter, predictive control and C export & Fast simulation of many cells and long cycling\\\bottomrule
+\end{tabularx}\end{table}
+The two are not rivals. pylionsimba depends on PyBaMM for its parameters, and a good study uses one as a check for the other.
+
+\begin{ringkas}
+\item With refined meshes both packages agree within 0.04\,mV.
+\item On coarse meshes pylionsimba is more accurate for this cell, and PyBaMM is faster.
+\item The electrolyte makes simple single-particle models inaccurate for this cell.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:pyb1} PyBaMM reports a current of 5\,A for a cell with 0.1027\,m$^2$. Which \code{current_density} does pylionsimba need?
+\item\label{ex:pyb2} From \cref{tab:codes}, how many nodes does PyBaMM need to reach the accuracy of pylionsimba with 10 nodes, if the order stays the same?
+\item\label{ex:pyb3} Compare SPMe and the full model at C/5. Explain the change of the error.
+\end{exercises}

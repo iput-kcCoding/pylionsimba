@@ -1,0 +1,71 @@
+% Manual of pylionsimba. Compile with: latexmk -pdf pylionsimba-manual.tex
+\documentclass[10pt,twoside,openany]{report}
+\newcommand{\manualtitle}{pylionsimba Manual}
+\newcommand{\manualrelease}{0.1.0}
+\newcommand{\manualauthor}{Iput Kasiyanto}
+\newcommand{\manualdate}{January 1, 2027}
+\input{preamble}
+\makeatletter
+\newcommand{\tablerows}[1]{\@@input tables/#1 }
+\makeatother
+\newcommand{\example}[1]{\lstinputlisting[style=py]{examples/#1}}
+
+\begin{document}
+\pagenumbering{roman}
+\begin{titlepage}
+  \sffamily\raggedleft
+  \rule{\textwidth}{1pt}\par\vspace{1.2cm}
+  {\Huge\bfseries \manualtitle\par}\vspace{0.4cm}
+  {\Large\bfseries Simulation, estimation and control of lithium-ion cells in Python\par}\vspace{0.4cm}
+  {\LARGE\bfseries\itshape Release \manualrelease\par}
+  \vspace{1.6cm}
+  \begin{center}
+    \includegraphics[width=0.86\textwidth]{example_fast_charging_nmpc.pdf}
+  \end{center}
+  \vspace{1.6cm}
+  {\LARGE\bfseries \manualauthor\par}\vspace{0.3cm}
+  {\large Based on LIONSIMBA by M. Torchio, L. Magni, R. B. Gopaluni,\\ R. D. Braatz and D. M. Raimondo\par}
+  \vfill
+  {\large\bfseries \manualdate\par}
+\end{titlepage}
+\thispagestyle{empty}\vspace*{\fill}
+{\small\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}%
+Copyright \copyright{} 2026 Iput Kasiyanto.
+
+The text and the figures of this manual are licensed under the Creative Commons Attribution 4.0
+International licence (CC BY 4.0, \url{https://creativecommons.org/licenses/by/4.0/}). The package
+pylionsimba and the code listings are distributed under the MIT licence.
+
+pylionsimba is an independent port of LIONSIMBA. It is not maintained or endorsed by the authors of
+LIONSIMBA. The port and this manual were developed with the assistance of an AI system (Claude).\par}
+\clearpage
+\pagestyle{plain}
+{\setlength{\parskip}{0pt}\tableofcontents
+\clearpage
+\listoffigures}
+\clearpage
+\pagestyle{fancy}
+\pagenumbering{arabic}
+
+\input{chapters/01_user_guide}
+\input{chapters/02_models}
+\input{chapters/03_simulation}
+\input{chapters/04_control}
+\input{chapters/05_embedded}
+\input{chapters/06_examples}
+\input{chapters/07_lionsimba}
+\input{chapters/08_validation}
+\chapter{API documentation}
+\label{ch:api}
+This chapter lists the public classes and functions. It is generated from the docstrings
+of release \manualrelease{} by \code{tools/make\_api.py}. Names with units, such as
+\code{"Voltage [V]"}, are keys of dictionaries.
+\input{chapters/09_api_generated}
+\appendix
+\input{chapters/10_appendix}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Index}
+\printindex
+\end{document}

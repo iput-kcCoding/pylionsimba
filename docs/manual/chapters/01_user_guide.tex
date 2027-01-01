@@ -1,0 +1,200 @@
+\chapter{User guide}
+\label{ch:guide}
+
+\section{Introduction}
+
+\emph{pylionsimba} simulates lithium-ion cells with the pseudo-two-dimensional (P2D) model of
+Doyle, Fuller and Newman. It is a Python port of LIONSIMBA 2.1, a MATLAB toolbox by Torchio and
+co-workers \cite{torchio2016}. The equations are written in CasADi \cite{casadi}, and the
+parameters are those of PyBaMM \cite{pybamm}. A reduced model, a Kalman filter and two predictive
+controllers, which are not part of LIONSIMBA, connect the simulation with battery management.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=9mm and 11mm]
+  \node[warm,minimum width=34mm] (par) {Parameters\\\footnotesize PyBaMM sets, own values};
+  \node[accent,right=of par,minimum width=34mm] (p2d) {P2D model\\\footnotesize cell or series pack};
+  \node[accent,right=of p2d,minimum width=34mm] (sim) {Simulation\\\footnotesize current, power, voltage};
+  \node[accent,below=of p2d,minimum width=34mm] (rom) {Reduced model\\\footnotesize 14 states, explicit};
+  \node[green,below=of sim,minimum width=34mm] (sol) {Solution\\\footnotesize variables with units};
+  \node[green,below=of rom,minimum width=34mm] (ctl) {Filter and controllers\\\footnotesize EKF, IPOPT, acados};
+  \node[green,left=of ctl,minimum width=34mm] (c) {C code\\\footnotesize no dynamic memory};
+  \draw[flow] (par)--(p2d); \draw[flow] (p2d)--(sim); \draw[flow] (sim)--(sol);
+  \draw[flow] (par.south)|-(rom.west); \draw[flow] (rom)--(ctl); \draw[flow] (rom.south west)--(c.north east);
+  \draw[flow,<->] (ctl.east)-|node[lab,near start,below]{closed loop}(sol.south);
+\end{tikzpicture}
+\caption{Parts of the package. Both models are built from the same parameters.}
+\label{fig:parts}
+\end{figure}
+
+Three conventions apply everywhere:
+
+\begin{itemize}
+  \item \textbf{A positive current charges the cell.} PyBaMM uses the opposite sign.
+  \item \textbf{The position starts at the positive current collector} and ends at the negative
+    one. PyBaMM uses the opposite direction.
+  \item \textbf{Inputs are densities} per square metre of electrode, not amps or watts. Units are SI,
+    temperatures in kelvin, and the state of charge lies between 0 and 1.
+\end{itemize}
+
+The theory is not repeated here. The companion textbook \emph{Lithium-Ion Cells with pylionsimba}
+derives all equations and studies the accuracy of every part.
+
+\begin{warningbox}
+The default options reproduce LIONSIMBA \textbf{including five defects} of its equations. One of them
+makes the irreversible heat more than twice too large. Use the option
+\code{"MATLAB quirks": "false"} for new studies. Section~\ref{sec:defects} lists the defects.
+\end{warningbox}
+
+\begin{warningbox}
+This software is a research tool. It has not been compared with measurements of a real cell, and its
+C code has not run on a microcontroller. A battery management system needs
+\textbf{independent safety functions}.
+\end{warningbox}
+
+\subsection{How to read this manual}
+
+\begin{manualtable}{P{0.46\textwidth}L}{Recommended reading.}{tab:reading}
+\thead If you want to \ldots & \sffamily Read \\ \midrule
+Install the package & Section~\ref{sec:installation} \\
+See results in five minutes & Section~\ref{sec:start} \\
+Choose the options of the model & Section~\ref{sec:options} \\
+Use the parameters of your own cell & Section~\ref{sec:parameters} \\
+Apply a current profile or a charging protocol & Chapter~\ref{ch:simulation} \\
+Estimate the state of charge & Section~\ref{sec:ekf} \\
+Design a fast-charging controller & Section~\ref{sec:nmpc} \\
+Run the filter on a microcontroller & Chapter~\ref{ch:embedded} \\
+Start from a complete example & Chapter~\ref{ch:examples} \\
+Translate a LIONSIMBA script & Section~\ref{sec:dictionary} \\
+Judge how reliable the results are & Chapter~\ref{ch:validation} \\
+Understand a message & Appendix~\ref{ch:trouble} \\
+\end{manualtable}
+
+\section{Installation}
+\label{sec:installation}
+
+\subsection{Prerequisites}
+
+\begin{itemize}
+  \item Linux, and Miniconda (recommended) or Python 3.11 or later.
+  \item A C compiler only for acados and for the exported C code.
+\end{itemize}
+
+\begin{note}
+Release \manualrelease{} was tested on Ubuntu 24.04 with Python 3.11, 3.12 and 3.13. Other systems have
+not been tested.
+\end{note}
+
+\subsection{Install from PyPI}
+
+\begin{lstlisting}[style=sh]
+python3 -m venv .venv
+source .venv/bin/activate
+pip install "pylionsimba[plot]"
+\end{lstlisting}
+
+The extra \code{plot} adds Matplotlib. The extra \code{notebook} also adds JupyterLab.
+
+\subsection{Install for development}
+
+A copy of the repository contains the examples, the tests and the validation scripts. The file
+\code{environment.yml} fixes the versions behind all published results.
+
+\begin{lstlisting}[style=sh]
+git clone https://github.com/iput-kcCoding/pylionsimba
+cd pylionsimba
+conda env create -f environment.yml
+conda activate pylionsimba
+pytest -m "not integration"     # about 20 s
+pytest                          # all tests
+\end{lstlisting}
+
+To install into an existing environment instead, run \code{pip install -e ".[dev]"}.
+
+\subsection{Install acados (optional)}
+\label{sec:acados}
+
+Only \code{AcadosChargingController} needs acados \cite{acados}. Build it from source, install its
+Python interface, and set two variables:
+
+\begin{lstlisting}[style=sh]
+git clone --recurse-submodules https://github.com/acados/acados
+cd acados && mkdir build && cd build
+cmake -DACADOS_INSTALL_DIR=.. .. && make install -j4
+pip install -e ../interfaces/acados_template
+export ACADOS_SOURCE_DIR=$(realpath ..)
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$ACADOS_SOURCE_DIR/lib
+\end{lstlisting}
+
+Newer versions of acados work too: the commit \code{5dce121} of 1 January 2027 was tested, in which the options for the generated code have
+moved. Release 0.1.0 on PyPI does not support it yet, but the repository does.
+
+acados also needs the program \code{t\_renderer}. Its Python interface offers to download it at the first
+use. The results in this manual use commit \code{48e223e} of a fork of acados with CasADi 3.8.1. acados warns
+that it is not tested with this version of CasADi; the cross-check of Chapter~\ref{ch:validation} found
+no difference.
+
+\subsection{Check the installation}
+
+\begin{lstlisting}[style=sh]
+python -c "import pylionsimba; print(pylionsimba.__version__)"
+\end{lstlisting}
+
+The command prints \code{\manualrelease}. PyBaMM asks on its first start whether it may collect usage data.
+This line prevents both the
+question and the collection:
+\begin{lstlisting}[style=sh]
+export PYBAMM_DISABLE_TELEMETRY=true
+\end{lstlisting}
+
+\section{A first simulation}
+\label{sec:start}
+
+The script discharges the cell of LIONSIMBA at 1C, which is \SI{29.23}{A.m^{-2}}.
+
+\example{first_simulation.py}
+
+It prints:
+\begin{lstlisting}[language={}]
+Minimum state of charge at 3208 s
+Voltage after 10 min: 3.855 V
+Highest temperature: 30.8 degC
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.9\textwidth]{first_simulation.pdf}
+\caption{Result of \code{first\_simulation.py}.}
+\label{fig:first}
+\end{figure}
+
+The script has four steps that recur in every study:
+
+\begin{enumerate}
+  \item \textbf{Parameters.} \code{pybamm.ParameterValues} loads a set by name.
+    \code{set\_initial\_soc} returns a copy with the concentrations of the chosen state of charge.
+  \item \textbf{Model.} \code{LIONSIMBA} builds the equations from options and parameters.
+  \item \textbf{Simulation.} \code{Simulation} prepares the solver. The object is made once and can solve
+    many cases. The first call compiles the equations and takes longest.
+  \item \textbf{Solution.} A variable is found by its name with unit. \code{entries} is an array, and
+    calling the variable with a time interpolates.
+\end{enumerate}
+
+\begin{note}
+The solver may print messages such as ``repeated recoverable residual errors''. It then repeats the step
+with a smaller size. The attribute \code{termination} alone tells whether and why a simulation stopped.
+\end{note}
+
+\section{Looking inside the cell}
+\label{sec:inside}
+
+A field has one row for each node and one column for each time. Nodes lie in the centres of equal
+volumes, in the order positive electrode, separator, negative electrode.
+
+\example{inside_the_cell.py}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.66\textwidth]{inside_the_cell.pdf}
+\caption[{Salt concentration during a 1C discharge}]{Salt concentration during a 1C discharge. Salt leaves the positive electrode, which limits
+the current at high rates.}
+\label{fig:inside}
+\end{figure}

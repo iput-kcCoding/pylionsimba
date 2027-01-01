@@ -1,0 +1,51 @@
+\chapter{Operating a cell}\label{ch:operation}
+\begin{objectives}
+\item apply current profiles, constant power and constant voltage;
+\item combine phases into a charging protocol;
+\item recognise the limits of a feedback law inside the model.
+\end{objectives}
+The cases in this chapter follow the examples of LIONSIMBA, with the corrected equations.
+
+\section{Profiles of the current}
+\snippet{ch12_operation.py}{profiles}{A profile with steps and a sinusoidal current}{lst:profiles}
+\plot{profiles}{1}{Results of \cref{lst:profiles}. The sinusoidal charge ends after four minutes at 90\,\%, the upper limit of the parameter set.}{fig:profiles}
+\code{PiecewiseConstant} holds durations and values. The simulation restarts at every jump (\cref{ch:dae}), which keeps the steps sharp. A function of time and voltage serves for smooth inputs. It must use functions of CasADi.
+
+\Cref{fig:profiles} shows the two time scales of the voltage. The ohmic part follows the current at once. The part from the concentrations follows within minutes. A short pulse at $-58$\,A\,m$^{-2}$ after seven minutes lowers the
+voltage to 3.83\,V, and nearly all of this drop disappears with the pulse.
+
+\section{Constant current, constant voltage}
+\snippet{ch12_operation.py}{cccv}{Two phases in sequence}{lst:cccv}
+\plot{cccv}{1}{Charge with constant current and constant voltage.}{fig:cccv}
+The first phase ends at the upper voltage limit, after 39.3\,min at 85.5\,\% (\cref{fig:cccv}). The second phase starts from the last state and holds the voltage. The current now becomes an unknown, and \cref{eq:modes} switches to the third form. It
+falls below C/20 after 68\,min. The sum of two solutions joins their time axes.
+\begin{keyidea}
+In the second phase the surface of the particles and the electrolyte relax while charge still flows. The slow end of a charge is the price for the gradients of the fast beginning.
+\end{keyidea}
+The current integrates to 23.38\,A\,h\,m$^{-2}$, which is 80.0\,\% of the capacity. The state of charge rose by exactly this amount. Such a balance is a quick test for every simulation.
+
+\section{Constant power}
+\snippet{ch12_operation.py}{power}{Charge and discharge with constant power}{lst:power}
+\plot{power}{1}{Operation at 120\,W\,m$^{-2}$.}{fig:power}
+Chargers and motors often demand power. At 120\,W\,m$^{-2}$ the charging current falls from 31.9 to 29.0\,A\,m$^{-2}$ as the voltage rises. On discharge the falling voltage makes the current grow from 30.5 to 41.6\,A\,m$^{-2}$ (\cref{fig:power}). This positive feedback
+accelerates the end: a low voltage demands more current, which lowers the voltage further. The product $\icell V$ is met to $6\cdot10^{-7}$\,W\,m$^{-2}$.
+
+\section{A feedback law inside the model}
+The function for the current receives the voltage, so a controller can be part of the equations. \Cref{lst:feedback} charges with a proportional controller.
+\snippet{ch12_operation.py}{feedback}{Proportional control of the voltage}{lst:feedback}
+\plot{feedback}{1}{Proportional control of the voltage with the set point 4.15\,V.}{fig:feedback}
+The result in \cref{fig:feedback} is a lesson in control. With a low gain the current is small, and the voltage is still 0.29\,V below the set point after 90\,min. A higher gain reduces the offset but starts with a higher current: 39\,A\,m$^{-2}$ for $K=100$, and 194\,A\,m$^{-2}$ or 6.6C for
+$K=1000$. The last run stops after 16\,min at 79\,\%, because the solver finds no solution any more. The demanded current is then far beyond what the electrolyte can carry. A proportional law has no knowledge of any
+limit except the voltage. Integral action and a limit for the current cure the first two problems. \Cref{ch:formulation} treats the limits that cannot be measured.
+
+\begin{ringkas}
+\item The control is a current, a power or a voltage, each as a number, a profile or a function of time and voltage.
+\item Phases are joined through the last state of the previous one.
+\item Constant power destabilises the end of a discharge.
+\item Check the balance of charge after every simulation, and read the reason of the termination.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:ope1} Write a protocol with 10\,min at 1.5C, a rest of 5\,min and a charge at 1C up to 4.1\,V.
+\item\label{ex:ope2} Estimate the steady offset of the proportional controller from the linear model $V=U+R\icell$. Which gain gives an offset of 10\,mV with $U=4.0$\,V, $R=5$\,m$\Omega$\,m$^2$ and the set point 4.15\,V? Which current flows?
+\item\label{ex:ope3} Why does the simulation of the sinusoidal current stop early, and how is this changed?
+\end{exercises}

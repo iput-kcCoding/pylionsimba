@@ -68,6 +68,16 @@ current_density = controller.solve(estimator.x).current_density
 defects**. One of them makes the irreversible heat more than twice too large. See
 [docs/porting_notes.md](https://github.com/iput-kcCoding/pylionsimba/blob/main/docs/porting_notes.md), which also maps MATLAB names to Python.
 
+## Documentation
+
+- [Manual](https://github.com/iput-kcCoding/pylionsimba/blob/main/docs/manual/pylionsimba-manual.pdf):
+  installation, options, parameters, results, the examples and all public functions
+- [Textbook](https://github.com/iput-kcCoding/pylionsimba/blob/main/docs/textbook/pylionsimba-textbook.pdf),
+  *Lithium-Ion Cells with pylionsimba*: derivation of the equations, numerical methods,
+  estimation, predictive control and C code, with exercises and solutions
+
+LaTeX sources and scripts are in `docs/manual` and `docs/textbook`.
+
 ## Examples
 
 Scripts in `examples/` save figures to `examples/figures/`. Every script has a notebook of
@@ -101,14 +111,15 @@ Tables come from `validation/run_validation.py` and are stored in `validation/re
 |---|---|
 | Residuals against the unmodified `batteryModel.m`, run in GNU Octave 8.4 | 15 of 15 configurations agree within 1e-9 relative |
 | Trajectories of `batteryModel.m` integrated by Octave's DASPK, 6 cases | voltage within 0.1 uV |
+| Complete original toolbox (`startSimulation.m`) in MATLAB, 6 cases | voltage within 9 uV |
 | PyBaMM DFN, corrected equations, 1C discharge, 20 / 40 / 80 nodes per layer | voltage RMSE 2.45 / 1.21 / 0.60 mV, temperature within 0.18 / 0.09 / 0.04 K |
 | PyBaMM DFN, 2C charge, same meshes | voltage RMSE 3.55 / 1.74 / 0.86 mV |
 | acados SQP against IPOPT, same optimal control problem | inputs within 1e-2 A.m-2 |
 
-**Not validated:** `startSimulation.m` itself, which needs MATLAB and sundialsTB;
-measurements of a real cell; execution on a microcontroller. To compare with MATLAB, run
+**Not validated:** measurements of a real cell, and execution on a microcontroller. To
+repeat the comparison with MATLAB, which needs LIONSIMBA and sundialsTB, run
 `validation/matlab/export_reference.m` and pass the file to `compare_with_matlab.py`. The
-MATLAB script has not been tested.
+results are in `validation/results/matlab.csv`.
 
 ### Reduced model against P2D, 900 s
 
@@ -182,5 +193,5 @@ The port, its tests and its documentation were developed with the assistance of 
 
 ## License
 
-MIT, see `LICENSE`. This package is derived from LIONSIMBA (MIT, `LICENSE-LIONSIMBA`).
+MIT, see `LICENSE`. The manual and the textbook are under CC BY 4.0, see `docs/LICENSE`. This package is derived from LIONSIMBA (MIT, `LICENSE-LIONSIMBA`).
 PyBaMM, CasADi and acados are dependencies and no code of them is included.
