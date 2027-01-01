@@ -17,5 +17,6 @@ python d_solutions.py       # numbers in the solutions of the exercises
 - `c/` holds the Kalman filter in C with a test program for an emulated Cortex-M7.
 
 `ch20_closed_loop.py`, `ch21_solvers.py` and `d_solutions.py` need acados. `ch22_embedded.py` needs
-`gcc`, `arm-none-eabi-gcc` and `qemu-system-arm`. The book itself: `latexmk -pdf main.tex`.
+`gcc`. Its Cortex-M7 part is skipped unless these packages of Ubuntu are installed:
+`gcc-arm-none-eabi`, `libnewlib-arm-none-eabi` and `qemu-system-arm`. The book itself: `latexmk -pdf main.tex`.
 Times in the results depend on the computer.
