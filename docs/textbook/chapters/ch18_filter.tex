@@ -1,0 +1,109 @@
+\chapter{Estimating the state of charge}\label{ch:filter}
+\begin{objectives}
+\item derive the extended Kalman filter for the reduced model;
+\item judge observability with the slope of the open-circuit voltage and with singular values;
+\item separate the influence of noise, sensor errors and model errors.
+\end{objectives}
+
+\section{Why integration is not enough}
+The simplest estimator integrates the current:
+\begin{equation}
+\hat\soc_{k+1}=\hat\soc_k+\frac{\Delta t}{3600\,Q}\,\icell_k.\label{eq:coulomb}
+\end{equation}
+An error of the initial value stays forever, and an offset of the current sensor grows without bound. The voltage contains information about the absolute value, but it is hidden behind the losses. A model separates them. This use of a Kalman filter for batteries was introduced by Plett \cite{plett2004} with equivalent circuits
+and later applied to electrochemical models \cite{bizeray2015,moura2017}.
+
+\section{The filter}
+Let $x_{k+1}=\Phi(x_k,u_k)+w_k$ and $y_k=h(x_k,u_k)+v_k$ with independent noise of the covariances $Q$ and $R_k$. The measured outputs are voltage and temperature. The filter \cite{kalman1960,simon2006} alternates between two steps.
+\begin{align}
+\text{Prediction:}\quad&\hat x^-_{k+1}=\Phi(\hat x_k,u_k),&P^-_{k+1}&=F_kP_kF_k\T+Q,\label{eq:predict}\\
+\text{Correction:}\quad&K=P^-H\T(HP^-H\T+R)^{-1},&\hat x&=\hat x^-+K\bigl(y-h(\hat x^-,u)\bigr),\nonumber\\
+&&P&=(I-KH)P^-(I-KH)\T+KRK\T.\label{eq:correct}
+\end{align}
+$F=\partial\Phi/\partial x$ and $H=\partial h/\partial x$ come from automatic differentiation.
+\begin{proposition}\label{prop:gain}
+For linear equations and a given $P^-$, the gain $K$ in \cref{eq:correct} minimises the trace of $P$.
+\end{proposition}
+\begin{proof}
+Let $S=HP^-H\T+R$ and $K^*=P^-H\T S^{-1}$. Completing the square gives $P=(K-K^*)S(K-K^*)\T+P^--K^*SK^{*\mathsf T}$. Only the first term depends on $K$. It is positive semidefinite and vanishes for $K=K^*$.
+\end{proof}
+The long form of $P$ in \cref{eq:correct} is called Joseph form. It remains symmetric and positive semidefinite in the presence of rounding.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[font=\small,node distance=12mm,>=Stealth,thick,
+ b/.style={draw=cA,fill=cA!8,rounded corners=1mm,minimum height=10mm,minimum width=30mm,align=center}]
+\node[b,draw=cB,fill=cB!8] (cell) {cell\\[-2pt]\footnotesize P2D model};
+\node[b,below=14mm of cell] (upd) {correction\\[-2pt]\footnotesize \cref{eq:correct}};
+\node[b,right=26mm of upd] (pre) {prediction\\[-2pt]\footnotesize \cref{eq:predict}};
+\draw[<-] (cell.west)--++(-16mm,0) node[above,midway]{$\icell_k$};
+\draw[->] (cell.south)--(upd.north) node[midway,left]{$V_k,T_k$ + noise};
+\draw[->] (upd.east)--(pre.west) node[midway,above]{$\hat x_k,P_k$};
+\draw[->] (pre.south)--++(0,-7mm)-|(upd.south) node[near start,below]{$\hat x^-_{k+1},P^-_{k+1}$, next sample};
+\draw[->] (upd.west)--++(-16mm,0) node[midway,above]{$\hat\soc_k$};
+\draw[->] (pre.north)++(0,12mm) node[above]{$\icell_k$}--(pre.north);
+\end{tikzpicture}
+\caption{The loop of the filter.}\label{fig:ekf}\end{figure}
+
+\snippet{ch18_filter.py}{loop}{The estimator in a loop}{lst:ekfloop}
+\begin{caution}[Which current belongs to the voltage?]
+The voltage is sampled \emph{before} the current changes. It belongs to the current of the past interval. If the new current is passed to \code{update}, the filter attributes the whole ohmic step to the state of charge. This mistake is easy to make and
+hard to see.
+\end{caution}
+
+\section{Covariances with a physical meaning}
+\textbf{Initial covariance.} An uncertain state of charge concerns $x$ and $y$ together, since lithium is conserved (\cref{prop:balance}). The initial matrix therefore is $P_0=\sigma_\soc^2\,d\,d\T+\text{(small diagonal)}$ with $d=(x_{100}-x_0,\;y_{100}-y_0,0,\dots)$. With
+independent uncertainties the filter would have to split one voltage error between two unknowns.
+
+\textbf{Measurement covariance.} The sensor noise is about a millivolt, the error of the model is larger and grows with the current. pylionsimba uses
+\begin{equation}
+R_V=\sigma_V^2+\bigl(\sigma_{\mathrm m}\,c^2\bigr)^2,\qquad c=\icell/\icell_{1\mathrm C},\label{eq:rv}
+\end{equation}
+with $\sigma_V=5$\,mV and $\sigma_{\mathrm m}=10$\,mV. The filter then trusts the voltage at low current and the integral of the current otherwise.
+
+\textbf{Process covariance.} Small values for the concentrations, and a larger one for the temperature, which keeps the error of the thermal model out of the other states.
+
+\section{Observability}\label{sec:observability}
+Can the state be reconstructed from the voltage? For one linear system the observability matrix answers with yes or no. In practice the question is how well.
+\snippet{ch18_filter.py}{observability}{Sensitivity of a voltage record}{lst:observability}
+\plot{observability}{1}{Left: slope of the open-circuit voltage. Right: singular values of the sensitivity of 5\,min of voltage at C/2 to the 14 initial states.}{fig:observability}
+\Cref{fig:observability} gives two answers. The slope of the open-circuit voltage determines how a voltage error becomes an error of the charge:
+\begin{equation}
+\Delta\soc\approx\frac{\Delta V}{\dd U_{\mathrm{cell}}/\dd\soc}.\label{eq:sensitivity}
+\end{equation}
+The slope is at least 3.5\,mV per per cent, at 37\,\%. An error of 20\,mV can thus shift the estimate by 6 points. Near the ends the slope is much larger, and the estimate becomes sharp.
+
+The singular values fall over ten decades. About four directions of the state space can be seen with an accuracy of a millivolt. The effects of $x$ and $y$ on the voltage are almost parallel: the cosine of the angle between them is $-0.9996$. The voltage shows the difference of the
+two potentials and not each of them. The filter works because the prior knowledge in $P_0$ and the model supply the missing directions. The price is that an error in this knowledge cannot be detected. If lithium was lost by ageing, the estimator does not notice it from a single record.
+
+\section{Results}
+\plot{filter}{1}{A random load. The plant starts at 90\,\%, the filter at 70\,\%. The dashed line integrates the current from the wrong initial value.}{fig:filter}
+The plant is the P2D cell, so the model of the filter has an error. \Cref{fig:filter} shows a random load between a discharge at 1C and a charge at C/2. The wrong initial value is corrected to within two points by the second sample. Later the error is below 0.1 points.
+\begin{table}[htbp]\centering\small
+\caption{Error of the state of charge after the first 10\,min, in percentage points. The last column is the standard deviation that the filter itself claims.}\label{tab:filter}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Case & RMS & largest & claimed\\\midrule\rows{filter}\bottomrule
+\end{tabular}\end{table}
+\Cref{tab:filter} varies the conditions. A current sensor with an error of 2\,\% costs 0.2 points, and an offset of 5\,mV in the voltage 0.6 points. Both agree with \cref{eq:sensitivity} in order of magnitude. This load has frequent rests and low currents on average, and it is a favourable case.
+
+\begin{table}[htbp]\centering\small
+\caption{Constant-current charge from 20\,\%, estimated from a start at 30\,\%. Errors in percentage points over the last two thirds of the charge to 75\,\%.}\label{tab:bias}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Rate & mean & largest & claimed\\\midrule\rows{filter_bias}\bottomrule
+\end{tabular}\end{table}
+A long charge with constant current is the difficult case (\cref{tab:bias}). The error of the model now has always the same sign. Up to C/2 the estimate is good to half a point. At 1C the bias is one point, and at 2C the error reaches 12 points, while the filter claims less than one.
+\begin{keyidea}[The claimed accuracy is not the accuracy]
+The covariance in the filter describes random errors. An error of the model is not random. It appears in the same direction at every sample, and the filter becomes confident in a wrong value.
+\end{keyidea}
+Three remedies exist: a more accurate model (the finer electrolyte mesh of \cref{tab:reduced}), a larger $R_V$ at high current, and pauses in which the voltage relaxes. A controller has to keep margins for the rest.
+
+\begin{ringkas}
+\item The filter combines the integral of the current with the voltage. Automatic differentiation supplies its matrices.
+\item Prior knowledge about the balance of lithium enters through $P_0$.
+\item The slope of the open-circuit voltage translates millivolts into per cent. It is lowest in the middle.
+\item Model errors cause a bias that the covariance does not show. It is 1 point at 1C and up to 12 points at 2C here.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:fil1} A current sensor has an offset of 0.5\,\% of 1C. How large is the error of \cref{eq:coulomb} after 10\,h?
+\item\label{ex:fil2} For a scalar state with $F=1$, $H=h$, show that the correction reduces the variance from $P$ to $PR/(h^2P+R)$. Evaluate the standard deviation of $\soc$ after one measurement with $\sqrt P=0.1$, $h=0.5$\,V and $\sqrt R=5$\,mV.
+\item\label{ex:fil3} Measure voltage and temperature one after the other with two scalar corrections. Why is the result the same as with \cref{eq:correct}, and what is saved?
+\item\label{ex:fil4} Use \cref{eq:sensitivity} to estimate the bias for a model error of 6\,mV at 40\,\% and at 80\,\% (slopes 3.5 and 7.0\,mV per point).
+\end{exercises}

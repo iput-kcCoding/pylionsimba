@@ -1,0 +1,73 @@
+\chapter{Ageing by growth of the surface film}\label{ch:sei}
+\begin{objectives}
+\item explain why charging consumes lithium;
+\item derive the coupling between film growth, resistance and potential;
+\item judge what the ageing model of LIONSIMBA can and cannot predict.
+\end{objectives}
+
+\section{The film}
+The electrolyte is not stable at the low potential of graphite. It decomposes at the surface and forms a solid film, the solid-electrolyte
+interphase (SEI). The film protects the graphite, because electrons hardly pass through it, but it grows slowly as long as the
+potential is low. Each growth step binds lithium that is then missing for the operation \cite{pinson2013,safari2009}.
+
+LIONSIMBA follows the model of Ramadass et al. \cite{ramadass2004}. The side reaction is irreversible and described by a Tafel equation:
+\begin{equation}
+j_{\mathrm{SEI}}=-\frac{i_{0,\mathrm{SEI}}}{F}\Bigl(\frac{\icell}{i_{\mathrm{ref}}}\Bigr)^{w}\exp\Bigl(-\frac{F}{2\Rg T}\,\eta_{\mathrm{SEI}}\Bigr)\quad\text{for }\icell>0,
+\qquad j_{\mathrm{SEI}}=0\ \text{otherwise}.\label{eq:sei}
+\end{equation}
+The factor with the exponent $w$ is empirical. It lets the rate depend on the charging current in addition to the potential. The overpotential is
+\begin{equation}
+\eta_{\mathrm{SEI}}=\phis-\phie-U_{\mathrm{SEI}}-F(j+j_{\mathrm{SEI}})R_{\mathrm f},\qquad R_{\mathrm f}=R_{\mathrm f,0}+\frac{\delta}{\kappa_{\mathrm{SEI}}}.\label{eq:etasei}
+\end{equation}
+The film with the thickness $\delta$ carries the whole reaction current, so its voltage drop $F(j+j_{\mathrm{SEI}})R_{\mathrm f}$ is also
+subtracted from $\eta$ in the main reaction \cref{eq:eta}. The thickness follows from the volume of the product,
+\begin{equation}
+\pd\delta t=-\frac{M_{\mathrm{SEI}}}{\rho_{\mathrm{SEI}}}\,j_{\mathrm{SEI}}.\label{eq:film}
+\end{equation}
+The charge lost per area of electrode is $Q_{\mathrm{loss}}=-F\int\!\!\int_\n a\,j_{\mathrm{SEI}}\,\dd x\,\dd t$.
+\begin{proposition}\label{prop:sei}
+For a given current the film grows fastest where $\phis-\phie$ is lowest.
+\end{proposition}
+\begin{proof}
+For a thin film the last term of \cref{eq:etasei} is negligible. The rate then is a decreasing function of $\phis-\phie$ alone.
+\end{proof}
+On charge this is the side of the electrode that faces the separator, the same place where plating starts.
+
+\section{What the model predicts}
+\plot{sei}{1}{Left: film thickness at the separator during charges from 20 to 85\,\%. Right: thickness across the electrode for an exchange current
+density that was increased by a factor of $10^6$.}{fig:sei}
+With the parameters of \code{Torchio2016} one charge at 1C adds 15\,fm to the film. The loss is a fraction of $5\cdot10^{-8}$ of the charge. These values are much too
+small for a real cell, which loses some per cent of its capacity in several hundred cycles. The exchange current density in the set is
+only an example, and it has to be fitted to cycling data before the model says anything about the lifetime.
+
+The \emph{trends} are more instructive than the numbers. The film at 1C is 4.6 times as thick as at C/4, for the same charge and in a quarter of the
+time. At C/4 the separator side grows 1.17 times faster than the collector side, and 1.9 times at 1C. Fast charging ages this electrode
+more, and less evenly.
+
+If $i_{0,\mathrm{SEI}}$ is raised by $10^6$ (\cref{fig:sei}, right), the film reaches 22\,nm in one charge at the separator and 13\,nm at the collector. Such an accelerated parameter is useful
+for testing the coupling between film resistance and potential within a short simulation.
+\begin{caution}[Limits of the model]
+The model has no growth during rest, no diffusion of solvent through the film, no loss of porosity and no plating. Growth with the square root of time, which
+is often measured at rest, is outside its scope. PyBaMM offers such models.
+\end{caution}
+
+\section{Use}
+The option \code{"SEI": "tafel"} adds one differential and one algebraic state per node of the negative electrode. The film survives from one
+simulation to the next through \code{initial_state}, so cycling is a loop over charge and discharge:
+\begin{lstlisting}[style=book]
+model = pylionsimba.LIONSIMBA({"SEI": "tafel", "MATLAB quirks": "false"}, values)
+solution = pylionsimba.Simulation(model).solve(7200, current_density=29.23)
+film = solution["SEI film growth [m]"].entries          # nodes x times
+\end{lstlisting}
+
+\begin{ringkas}
+\item The side reaction consumes lithium on charge. Its rate grows exponentially as the potential of the graphite falls.
+\item The film adds a resistance to the main reaction.
+\item Faster charging gives more growth per charge, mostly at the separator.
+\item The parameters of the example do not predict a lifetime. They must be fitted.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:sei1} By which factor does the rate in \cref{eq:sei} grow if the potential of the graphite falls by 50\,mV at 25\,°C?
+\item\label{ex:sei2} A film of 20\,nm has the conductivity $3.8\cdot10^{-7}$\,S\,m$^{-1}$. What is the voltage drop at $Fj=-0.46$\,A\,m$^{-2}$?
+\item\label{ex:sei3} A cell loses a fraction $f$ of its cyclable lithium per cycle. Which $f$ leads to a loss of 20\,\% after 1000 cycles? Compare it with the result for 1C.
+\end{exercises}

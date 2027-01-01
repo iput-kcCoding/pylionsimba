@@ -1,0 +1,78 @@
+\chapter{Finite volumes}\label{ch:volumes}
+\begin{objectives}
+\item turn a conservation law into ordinary differential equations;
+\item derive the harmonic mean at the interface of two layers;
+\item measure the order of convergence and choose the number of nodes.
+\end{objectives}
+
+\section{Balance over a control volume}
+Each layer is divided into equal control volumes, and the unknowns live in their centres (\cref{fig:mesh}). Integrate \cref{eq:salt} over
+the volume $k$ with the width $h_k$:
+\begin{equation}
+\epse h_k\od{c_k}t=\mathcal N_{k+1/2}-\mathcal N_{k-1/2}+(1-\tplus)\,a\,h_k\,j_k,\qquad
+\mathcal N_{k+1/2}=D_{k+1/2}\,\frac{c_{k+1}-c_k}{\tfrac12(h_k+h_{k+1})}.\label{eq:fv}
+\end{equation}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=1mm,y=1mm,font=\small]
+\fill[cB!10] (0,0) rectangle (60,14); \fill[black!5] (60,0) rectangle (105,14);
+\foreach \x in {0,20,40,60,75,90,105} \draw[mute] (\x,0)--(\x,14);
+\foreach \x/\n in {10/k-2,30/k-1,50/k,67.5/k+1,82.5/k+2,97.5/k+3} {\fill[cA] (\x,7) circle (1); \node[above,font=\footnotesize] at (\x,8) {$c_{\n}$};}
+\draw[very thick,cB] (60,-2)--(60,17); \node[above,font=\footnotesize] at (60,17) {interface, $\mathcal N_{k+1/2}$};
+\draw[-{Stealth},thick] (54,3)--(66,3);
+\draw[<->] (40,-4)--(60,-4) node[midway,below]{$h_k$}; \draw[<->] (60,-4)--(75,-4) node[midway,below]{$h_{k+1}$};
+\node[below] at (20,-7) {electrode}; \node[below] at (97,-7) {separator};
+\end{tikzpicture}
+\caption{Control volumes at the edge of the separator. Each volume has one unknown in its centre. Fluxes belong to the edges.}\label{fig:mesh}\end{figure}
+What leaves one volume enters the next one. Summation over all volumes cancels every inner flux, so \cref{prop:salt} holds exactly for the
+discrete equations. This is the main reason to use finite volumes \cite{leveque2002}. The equations of the potentials and of the temperature have the same structure.
+
+\section{The flux between two materials}
+At the edge of the separator the diffusivity jumps. Which value belongs to the edge?
+\begin{proposition}\label{prop:harmonic}
+For a flux that is constant between the two centres and a piecewise constant diffusivity, \cref{eq:fv} is exact with
+\begin{equation}
+D_{k+1/2}=\frac{D_kD_{k+1}}{\beta D_{k+1}+(1-\beta)D_k},\qquad\beta=\frac{h_k}{h_k+h_{k+1}}.\label{eq:harmonic}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Let $c^*$ be the value at the edge. The flux is $\mathcal N=D_k(c^*-c_k)/(h_k/2)=D_{k+1}(c_{k+1}-c^*)/(h_{k+1}/2)$. Eliminating $c^*$ gives
+$c_{k+1}-c_k=\mathcal N\bigl(\frac{h_k}{2D_k}+\frac{h_{k+1}}{2D_{k+1}}\bigr)$. Compare with \cref{eq:fv}.
+\end{proof}
+The harmonic mean adds resistances in series. An arithmetic mean would overestimate the flux if the values differ strongly. LIONSIMBA uses \cref{eq:harmonic} at every edge, also
+inside a layer, where the values differ only through $\ce$ and $T$. It interpolates concentration and temperature to the edges in the same way.
+
+\section{Boundaries}
+The boundary fluxes enter directly: zero for the salt, $\icell$ for the solid at the collector. One question remains. The voltage is defined at the collectors, and the first node lies
+half a width away from it. LIONSIMBA offers two answers. The option \code{"value at centroid"} takes the value of the node. The option \code{"extrapolated"} continues the line through the last two
+nodes, $\phi(0)\approx\frac32\phi_1-\frac12\phi_2$.
+
+\section{Order of convergence}
+\plot{mesh}{1}{Error after refinement of the mesh, for a discharge at 1C. The reference solution is an extrapolation from the two finest meshes.}{fig:meshconv}
+\begin{table}[htbp]\centering\small
+\caption{Convergence of the terminal voltage during a discharge at 1C.}\label{tab:mesh}
+\begin{tabular}{@{}rrrr@{}}\toprule
+Nodes & error, centroid [mV] & error, extrapolated [mV] & solve time [s]\\\midrule\rows{mesh}\bottomrule
+\end{tabular}\end{table}
+If the error behaves like $\mathcal O(h^p)$, two meshes reveal the order, $p\approx\log_2(e_h/e_{h/2})$. \Cref{tab:mesh} gives $p$ between 1.93 and 2.02, for the voltage and for the
+concentration. Ten nodes per layer give an error of 0.7\,mV, which is enough for most purposes. The difference to
+a measured cell is usually larger than this.
+
+The extrapolation to the edges does not improve the voltage here. The gradient of $\phis$ at the collector is $\icell/\sigma^{\mathrm{eff}}$, and the good conductivity of
+the solid makes the correction invisible. It would matter in an electrode that conducts badly.
+\begin{keyidea}[How many nodes?]
+Ten per layer for the voltage. Twenty to forty if the heat matters (\cref{tab:heat}), or if the electrolyte comes close to exhaustion. Check with twice the number once for
+every new type of problem.
+\end{keyidea}
+
+\begin{ringkas}
+\item Finite volumes conserve salt and charge exactly.
+\item The harmonic mean is the correct coefficient between two materials.
+\item Voltage and concentration converge with second order.
+\item The solve time grows roughly in proportion to the number of nodes.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:vol1} Two volumes of equal width have $D_1=1$ and $D_2=0.1$. Compare the harmonic with the arithmetic mean.
+\item\label{ex:vol2} Write the discrete equation of $\phis$ for the first volume at the positive collector.
+\item\label{ex:vol3} The errors with 5 and 10 nodes are 2.54 and 0.66\,mV. Calculate the observed order, and estimate the limit from voltages $V_5$ and $V_{10}$.
+\item\label{ex:vol4} The heat in \cref{tab:heat} converges with first order only. Which step in the calculation of $Q_{\mathrm{ohm}}$ is not conservative?
+\end{exercises}

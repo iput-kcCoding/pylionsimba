@@ -1,0 +1,48 @@
+\chapter*{Preface}
+\addcontentsline{toc}{chapter}{Preface}
+\markboth{Preface}{Preface}
+
+A battery management system measures a voltage, a current and a few temperatures. The questions that
+it has to answer concern quantities that no sensor sees: how much lithium is left in the electrodes,
+how close the electrolyte is to exhaustion, and whether metallic lithium is about to deposit on the
+graphite. Electrochemical models connect the two. They are large, stiff and full of parameters, and
+they are often used as black boxes.
+
+This book opens one of these boxes. LIONSIMBA \cite{torchio2016} is a compact MATLAB implementation of
+the pseudo-two-dimensional model of a lithium-ion cell, and pylionsimba is its Python port. The code is
+short enough to be read completely, so every equation in the text has a place in a file. The book
+derives the equations, explains how they become a system that a computer can solve, uses the model for
+typical tasks, and finally reduces it to fourteen states that an estimator and a predictive controller
+can evaluate in real time. Where the original code departs from the theory, the text says so and shows
+the consequence.
+
+\section*{Who should read it}
+Engineers and graduate students who know differential equations and the basics of state-space control.
+No electrochemistry is assumed. \Cref{app:background} collects the mathematics that is used repeatedly.
+
+\section*{How to read it}
+Part I contains the physics and can be read without a computer. Part II explains the numerical method.
+A reader who only wants to use the package can start with \cref{ch:first} and go on to Part III. Part
+IV needs \cref{ch:particles,ch:kinetics} and some control theory. Each chapter ends with a summary and
+with exercises, whose solutions are in \cref{app:solutions}.
+
+\section*{Software}
+The listings are taken from scripts in the folder \code{code}. Together they write all figures, tables
+and numbers of the book:
+\begin{lstlisting}[language={}]
+pip install pylionsimba
+python code/ch01_first.py      # writes figures/, tables/ and results/
+\end{lstlisting}
+\Cref{ch:charging,ch:solvers} need acados in addition, and \cref{ch:embedded} a cross compiler and the
+emulator QEMU. The manual of pylionsimba describes installation and use. \Cref{app:map} translates the
+names into those of LIONSIMBA.
+
+\section*{Kinds of statement}
+A proposition is proved, or a reference is given for the proof. A number in the text comes from a
+script, unless a source is cited. Parameters are those of the set \code{Torchio2016}, which is
+distributed with PyBaMM, unless stated otherwise. They describe the example cell of LIONSIMBA, not a
+product that one can buy. Estimates and assumptions are called by these names.
+
+\section*{Sign of the current}
+\textbf{A positive current charges the cell.} This is the convention of LIONSIMBA. PyBaMM uses the
+opposite one.

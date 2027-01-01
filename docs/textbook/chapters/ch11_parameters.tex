@@ -1,0 +1,75 @@
+\chapter{Parameters}\label{ch:parameters}
+\begin{objectives}
+\item read, change and replace the parameters of a cell;
+\item compute the capacity and the balance of the electrodes from them;
+\item find out which parameters matter for a given question.
+\end{objectives}
+
+\section{A parameter set}
+A model is only as good as its parameters. The P2D model has more than thirty, and some of them are functions. pylionsimba takes them from a dictionary of PyBaMM \cite{sulzer2021},
+whose keys are descriptive names with units. \Cref{tab:parameters} lists the most important values of \code{Torchio2016}, the set of LIONSIMBA. Its data go back to earlier studies of a cell with LiCoO$_2$ and graphite \cite{northrop2011,subramanian2005,torchio2016}.
+\begin{table}[htbp]\centering\small
+\caption{Main parameters of \code{Torchio2016}.}\label{tab:parameters}
+\begin{tabular}{@{}lrrrl@{}}\toprule
+& positive & separator & negative & unit\\\midrule\rows{parameters}\bottomrule
+\end{tabular}\end{table}
+\begin{lstlisting}[style=book]
+import pybamm
+import pylionsimba
+
+values = pybamm.ParameterValues("Torchio2016")
+values["Separator thickness [m]"] = 20e-6                       # a number
+values["Negative particle diffusivity [m2.s-1]"] = lambda sto, T: 3.9e-14   # a function
+values = pylionsimba.set_initial_soc(values, 0.5)               # initial state
+model = pylionsimba.LIONSIMBA({"MATLAB quirks": "false"}, values)
+\end{lstlisting}
+Any set of PyBaMM for a cell with one active material per electrode can be used, for example \code{Chen2020} for the LG M50 \cite{chen2020}. Sets without thermal data work with the isothermal model only. The package checks
+this and names the missing entries.
+
+\section{Capacity and balance}
+The cyclable charge per area follows from the negative electrode:
+\begin{equation}
+Q=F\,\epss^\n L_\n\,\cmax^\n\,(x_{100}-x_0).\label{eq:capacity}
+\end{equation}
+With the values of \cref{tab:parameters} the result is $96485\cdot0.482\cdot88\cdot10^{-6}\cdot30555\cdot0.8408=1.05\cdot10^5$\,C\,m$^{-2}$, which is 29.2\,A\,h\,m$^{-2}$. This explains the value of 1C.
+\begin{proposition}\label{prop:balance}
+Since lithium is conserved, the stoichiometries of both electrodes move on a line,
+\begin{equation}
+\od{\avg y}{\avg x}=-\frac{\epss^\n L_\n\cmax^\n}{\epss^\p L_\p\cmax^\p}.\label{eq:balance}
+\end{equation}
+\end{proposition}
+\begin{proof}
+By \cref{prop:mean,prop:total} the lithium in the two electrodes changes by opposite amounts. Divide both by the number of sites.
+\end{proof}
+The ratio is $1/1.876=0.533$ here. The given limits satisfy it: $(0.9917-0.4955)/(0.8551-0.0143)=0.590$. The two values differ by 10\,\%.
+\begin{caution}[An inconsistency in the original data]
+The limits of the positive electrode in \code{Torchio2016} do not fit to those of the negative one. After a charge from 20 to 80\,\%, the positive electrode is at a slightly higher
+stoichiometry than the linear formula in \cref{eq:ocv} predicts. Two simulations that reach the same state of charge from different starting points thus have slightly different open-circuit voltages. The effect is
+small in a single charge, but an estimator that assumes the line of \cref{eq:ocv} should be aware of it. \Cref{ex:prm2} quantifies it.
+\end{caution}
+
+\section{What matters?}
+\snippet{ch11_parameters.py}{sensitivity}{One parameter at a time}{lst:sensitivity}
+\plot{sensitivity}{.8}{Influence of six parameters on the voltage after 30\,min of discharge at 1C.}{fig:sensitivity}
+\Cref{lst:sensitivity} changes one parameter at a time by $+10\,\%$. The result in \cref{fig:sensitivity} agrees with the anatomy of \cref{sec:anatomy}. The transport properties of the electrolyte
+change the voltage by 4 to 6\,mV. The particle radii change it by less than 2\,mV, because diffusion in the particles is fast. A thicker positive electrode has more sites and is less discharged after
+the same charge.
+
+This local analysis has two messages for a practitioner. First, a measurement of the voltage at moderate current says little about the particle radius. Nobody can identify it from such
+data. Second, the ranking changes with the current, the temperature and the cell. It should be repeated for the intended use.
+
+\section{Properties as functions}
+Functions of concentration and temperature must be written with operations that CasADi can evaluate symbolically. Arithmetic operators and \code{pybamm.exp} or \code{pybamm.tanh} work. An \code{if}
+statement on the value of an argument does not work, since the argument is a symbol. Tabulated data through \code{pybamm.Interpolant} are not supported and raise \code{ParameterError}. Fit a smooth function to the table first. It also gives the solver continuous derivatives.
+
+\begin{ringkas}
+\item Parameters come from PyBaMM and have names with units. They may be numbers or functions.
+\item The capacity follows from the sites of the negative electrode between 0 and 100\,\%.
+\item The stoichiometry limits of the two electrodes should satisfy the balance of lithium. In \code{Torchio2016} they do so only within 10\,\%.
+\item In this cell the electrolyte matters most and the particle radius least.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:prm1} Calculate the capacity in A\,h of a cell with 0.1\,m$^2$ electrode area and a negative electrode that is 20\,\% thicker. Is the positive electrode large enough?
+\item\label{ex:prm2} A charge starts at 20\,\% on the line of \cref{eq:ocv} and ends at 80\,\%. By how much does $\avg y$ differ from the line at the end?
+\item\label{ex:prm3} Repeat \cref{lst:sensitivity} for a charge at 2C. Does the ranking change?
+\end{exercises}

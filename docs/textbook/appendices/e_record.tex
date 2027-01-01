@@ -1,0 +1,37 @@
+\chapter{Verification record}\label{app:record}
+This appendix states what was executed, with which versions, and what remains open.
+\section{Versions}
+\begin{center}\small\begin{tabularx}{\linewidth}{@{}P{42mm}L@{}}\toprule
+pylionsimba & 0.1.0\\
+LIONSIMBA & commit \code{d1cf29a}, read completely; \code{batteryModel.m} executed in GNU Octave\\
+Python & 3.12.3; NumPy 2.5.5, SciPy 1.18.1, CasADi 3.8.1, PyBaMM 26.12.1.0, Matplotlib 3.11.2\\
+acados & commit \code{48e223e}\\
+Cross compiler, emulator & GCC 13.2.1 for \code{arm-none-eabi}; QEMU 8.2.2, machine \code{mps2-an500} with \code{-icount shift=0}\\
+Computer & Intel Xeon at 2.1\,GHz, virtual machine with 4 cores, Ubuntu 24.04\\\bottomrule
+\end{tabularx}\end{center}
+
+\section{What was checked}
+\begin{itemize}
+\item \textbf{Scripts.} \code{code/run_all.sh} ran without errors and wrote all figures, tables and numbers.
+\item \textbf{Equations.} See \cref{tab:verification} for the exact tests and \cref{tab:codes} for the comparison with PyBaMM.
+\item \textbf{Optimal control.} IPOPT and acados solve the same problem with the same result (\cref{ch:solvers}).
+\item \textbf{C code.} The filter in C and in Python agree on the PC. The emulated Cortex-M7 gives the same state of charge in all six printed digits.
+\item \textbf{References.} All entries with a DOI were looked up in Crossref.
+\end{itemize}
+
+\section{What was not checked}
+\begin{itemize}
+\item \textbf{Measurements.} No data of a real cell were used. Nothing in this book is a validated statement about a product.
+\item \textbf{MATLAB.} The complete simulations of LIONSIMBA were not run.
+\item \textbf{Hardware.} No microcontroller was used. Execution times on the target are estimates.
+\item \textbf{Parameters.} They are those of the example cell of LIONSIMBA. The balance of its electrodes is inconsistent by 10\,\% (\cref{ch:parameters}). The thermal values of the lumped model were not adapted.
+\item \textbf{Charging at 2C.} It serves to activate the limits. It is not a recommendation for any cell.
+\end{itemize}
+
+\section{Estimates and assumptions in the text}
+\begin{itemize}
+\item The limiting current in \cref{ch:electrolyte} assumes constant properties and a uniform reaction.
+\item The times in \cref{tab:embedded} assume one instruction per cycle.
+\item The real-time iteration was tested with noise, model errors and one cold case. This is no proof of stability.
+\item The reasons for the first order of PyBaMM on coarse meshes in \cref{ch:pybamm} were not investigated.
+\end{itemize}

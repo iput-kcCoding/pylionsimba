@@ -1,0 +1,76 @@
+\chapter{Resolving the particles}\label{ch:radial}
+\begin{objectives}
+\item discretise spherical diffusion with finite differences and with Chebyshev polynomials;
+\item treat the centre of the sphere and the flux at the surface;
+\item weigh accuracy against stiffness and size.
+\end{objectives}
+
+\section{Method of lines in a sphere}
+Written out, \cref{eq:fick} with a diffusivity that does not depend on $r$ is
+\begin{equation}
+\pd{\cs}t=\frac{\Ds}{R^2}\Bigl(\pdd{\cs}\rho+\frac2\rho\pd{\cs}\rho\Bigr),\qquad \rho=r/R.\label{eq:fickrho}
+\end{equation}
+\begin{proposition}\label{prop:centre}
+At the centre the right-hand side has the limit $3\,\partial^2\cs/\partial\rho^2$, in units of $\Ds/R^2$.
+\end{proposition}
+\begin{proof}
+By symmetry $\partial_\rho\cs=0$ at $\rho=0$, hence $\partial_\rho\cs/\rho\to\partial_{\rho\rho}\cs$ by l'H\^opital's rule.
+\end{proof}
+At the surface the flux is known, $\partial_\rho\cs=-jR/\Ds$, and enters the last row of the discrete operator.
+
+\subsection{Finite differences}
+LIONSIMBA uses a uniform grid with the nodes $0,\Delta\rho,\dots,1$. The first derivative is approximated with ten nodes, which gives order nine, and the second one with
+six nodes \cite{fornberg1988}. Near the boundaries the stencils become one-sided. At least ten nodes are necessary.
+
+\subsection{Chebyshev collocation}
+A polynomial through all nodes uses the information better. With equal spacing it would oscillate near the ends. The Chebyshev points $\xi_i=-\cos\frac{\pi i}{n-1}$ avoid
+this, because they are dense near the boundaries \cite{trefethen2000}. The interval $[-1,1]$ is mapped to $\rho=(\xi+1)/2$. With the
+differentiation matrix $D_\xi$ the steps are
+\begin{equation*}
+g=D_\xi c,\quad g_0\leftarrow0,\quad g_{n-1}\leftarrow-\frac{jR}{2\Ds},\quad
+\od{c_i}t=\frac{4\Ds}{R^2}\,\frac{\bigl(D_\xi\,(\xi+1)^2g\bigr)_i}{(\xi_i+1)^2}\quad(i\ge1).
+\end{equation*}
+The boundary conditions are inserted into the gradient before the second differentiation. The divergence form keeps the factor $r^2$ inside the derivative.
+
+\section{Accuracy and stiffness}
+\plot{radial_convergence}{1}{Left: largest error of the surface concentration after a step, for $\tau\ge10^{-3}$, in units of $jR/\Ds$. Right: fastest decay rate of the discrete equations.}{fig:radial}
+\Cref{fig:radial} repeats the test of \cref{ch:particles}. Ten Chebyshev nodes have an error of 0.002, ten times smaller than that of the quartic profile. The finite differences
+reach 0.005 with the same number. Beyond twelve nodes the polynomial wins clearly.
+
+The price is the stiffness. The fastest mode of the finite differences decays with a rate that grows like $n^{2.05}$, as for every parabolic equation. For the Chebyshev points it grows
+like $n^{5.3}$ in this range. The spacing near the surface shrinks with $n^{-2}$, which leads to $n^4$ in theory. The range is too small to see the asymptotic law. An explicit method would need steps of a fraction of a millisecond.
+The implicit solver of \cref{ch:dae} does not suffer from it.
+\begin{caution}[Stability of high-order stencils]
+One-sided stencils of high order can have eigenvalues with a positive real part, and the solution then grows without bound. The scripts checked all grids in \cref{fig:radial}. The largest real part is $4\cdot10^{-13}$, which is rounding around the
+zero eigenvalue of \cref{prop:mean}.
+\end{caution}
+
+\section{In the complete model}
+\begin{table}[htbp]\centering\small
+\caption{Treatment of the particles in the complete cell, for a test with pulses of 30 to 300\,s at up to 2C. The reference uses 24 Chebyshev nodes.}\label{tab:schemes}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+& differential & RMS error & largest error & solve time\\
+Method & states & [mV] & [mV] & [s]\\\midrule\rows{schemes}\bottomrule
+\end{tabular}\end{table}
+\plot{schemes}{1}{Pulse test. The quadratic profile has errors of several millivolts after each change of the current.}{fig:schemes}
+In the complete model the error of the particles is only one part of the voltage (\cref{tab:schemes,fig:schemes}). The quadratic profile is wrong by up to 6.3\,mV right after a change. The quartic profile costs nothing extra and
+reduces this to 0.9\,mV. For the other methods the error is below that of the mesh in $x$ with ten nodes.
+\begin{keyidea}[Choice]
+Use the quartic profile for control studies and long cycles. Use ten Chebyshev nodes if the current changes within seconds or if the particles are large.
+\end{keyidea}
+
+\section{Diffusivity that depends on concentration}
+In many materials $\Ds$ changes with the stoichiometry. \Cref{eq:fickrho} then lacks a term, and LIONSIMBA has no provision for it. pylionsimba evaluates $\Ds$ at the
+mean concentration of each particle and prints a warning. PyBaMM solves the full equation. The difference can be relevant for parameter sets such as those with graphite of several plateaus.
+
+\begin{ringkas}
+\item The centre needs the limit $3\,\partial_{\rho\rho}$, the surface the known flux.
+\item Chebyshev points give high accuracy with few nodes and a stiff system.
+\item The quartic profile is the cheapest method with an error around 1\,mV in this cell.
+\item Diffusivities that depend on concentration are only approximated.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:rad1} Show that \cref{eq:fickrho} follows from \cref{eq:fick}, and name the missing term if $\Ds$ depends on $\cs$.
+\item\label{ex:rad2} How many differential states has a cell with 20 nodes per layer, one temperature per node including 10 per collector, and 12 radial nodes? Count as in the package, which keeps one film and one flux state per electrode node even if they are not used.
+\item\label{ex:rad3} The fastest rate for 12 Chebyshev nodes is 31035, in units of $\Ds/R^2$. Which step is allowed for the explicit Euler method with $R^2/\Ds=103$\,s?
+\end{exercises}

@@ -1,0 +1,115 @@
+\chapter{Porous electrodes}\label{ch:porous}
+\begin{objectives}
+\item replace the geometry of a porous electrode by averaged quantities;
+\item derive the specific surface area and the effective transport properties;
+\item state the conservation of charge in solid and electrolyte with its boundary conditions.
+\end{objectives}
+
+\section{Averaging}
+An electrode contains a very large number of particles. Nobody knows their exact positions, and nobody
+needs them. Porous-electrode theory \cite{newman1975} considers a volume that is large compared with one particle and small
+compared with the electrode (\cref{fig:averaging}). In this volume it assigns to every position $x$ \emph{both} a solid potential
+$\phis$ and an electrolyte potential $\phie$, as if the two phases overlapped.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=1mm,y=1mm,font=\small]
+\begin{scope}\clip (0,0) rectangle (44,34); \fill[cA!8] (0,0) rectangle (44,34);
+\foreach \x/\y in {4/5,13/3,23/6,33/4,42/7,7/14,17/13,27/15,37/16,3/23,12/22,22/24,32/25,42/26,7/32,17/32,27/33,37/34} \draw[fill=cB!45,draw=cB] (\x,\y) circle (4.3);
+\end{scope}\draw[mute] (0,0) rectangle (44,34); \node[below] at (22,0) {real geometry};
+\draw[-{Stealth},very thick,mute] (49,17)--(61,17) node[midway,above]{average};
+\begin{scope}[shift={(66,0)}]\fill[cA!8] (0,0) rectangle (62,34); \fill[cB!25,opacity=.6] (0,0) rectangle (62,34); \draw[mute] (0,0) rectangle (62,34);
+\node[align=left,anchor=west] at (2,24) {$\phis(x),\ \is(x)$: solid};
+\node[align=left,anchor=west] at (2,16) {$\phie(x),\ \ie(x),\ \ce(x)$: electrolyte};
+\node[align=left,anchor=west] at (2,8) {$a\,j(x)$: exchange between both};
+\node[below] at (31,0) {two overlapping continua};\end{scope}
+\end{tikzpicture}
+\caption{Averaging over a small volume replaces the particles by two continua that exchange lithium
+with the rate $aj$ per volume.}\label{fig:averaging}\end{figure}
+
+Let $\epse$ be the volume fraction of the electrolyte (the porosity), $\epss$ that of the active
+material and $R$ the radius of the particles, which are taken as equal spheres.
+\begin{proposition}\label{prop:area}
+The surface of the active material per volume of electrode is $a=3\epss/R$.
+\end{proposition}
+\begin{proof}
+A volume $V$ contains $N=\epss V/(\frac43\pi R^3)$ spheres with the total surface $4\pi R^2N=3\epss V/R$.
+\end{proof}
+In this cell $a$ is $8.85\cdot10^5$\,m$^{-1}$ in the positive electrode. One square metre of it contains 71\,m$^2$ of
+reacting surface, which explains why a fast reaction needs only a small driving force.
+
+The reaction is described by the molar flux $j$ that \emph{leaves} the particles, in
+mol\,m$^{-2}$\,s$^{-1}$. In the positive electrode it is positive on charge. The corresponding current
+density on the surface of the particles is $Fj$, with Faraday's constant $F=96485$\,C\,mol$^{-1}$.
+
+\section{Effective transport properties}
+Ions move only in the pores, and the pores are crooked. The flux per area of electrode is therefore
+smaller than in free electrolyte, by more than the porosity alone. LIONSIMBA uses the relation of Bruggeman
+\cite{bruggeman1935},
+\begin{equation}
+\Deff=\epse^{\,\beta}\De,\qquad\keff=\epse^{\,\beta}\kappae,\qquad\sigma^{\mathrm{eff}}=(1-\epse)^{\beta_{\mathrm s}}\sigma,
+\label{eq:bruggeman}
+\end{equation}
+with the exponent $\beta=4$ in all layers and $\beta_{\mathrm s}=1$ for the solid. Bruggeman's own
+result for a bed of spheres is $\beta=1.5$. The larger value describes a more tortuous structure and
+reduces the conductivity in the positive electrode to $0.385^4=2.2\,\%$ of that in free electrolyte.
+This number dominates the behaviour of the cell. In practice it is one of the least certain parameters.
+
+\section{Conservation of charge}\label{sec:charge}
+The current density $\icell$ that enters the positive terminal flows in the solid and in the electrolyte,
+$\is+\ie=\icell$ at every $x$. Charge moves from one phase to the other only by the reaction. With the
+balance over a slice of thickness $\dd x$,
+\begin{equation}
+\pd{\ie}{x}=aFj,\qquad\pd{\is}{x}=-aFj.\label{eq:charge}
+\end{equation}
+Ohm's law in the solid, $\is=-\sigma^{\mathrm{eff}}\,\partial\phis/\partial x$, gives
+\begin{equation}
+\pd{}{x}\Bigl(\sigma^{\mathrm{eff}}\pd{\phis}{x}\Bigr)=aFj.\label{eq:solid}
+\end{equation}
+At the current collectors the whole current flows in the solid, and at the separator the whole current
+flows in the electrolyte (\cref{fig:currents}):
+\begin{equation}
+-\sigma^{\mathrm{eff}}\pd{\phis}{x}\Bigr|_{x=0}=\icell,\quad
+\pd{\phis}{x}\Bigr|_{x=L_\p}=0,\quad
+\pd{\phis}{x}\Bigr|_{x=L_\p+L_\s}=0,\quad
+-\sigma^{\mathrm{eff}}\pd{\phis}{x}\Bigr|_{x=L}=\icell.\label{eq:solidbc}
+\end{equation}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=.72mm,y=18mm,font=\small]
+\fill[black!5] (80,0) rectangle (105,1.1); \draw[mute] (0,0)--(193,0);
+\draw[-{Stealth}] (0,0)--(0,1.3); \draw[-{Stealth}] (0,0)--(205,0) node[right]{$x$};
+\draw[cA,very thick] (0,0) ..controls(30,.15)and(60,.45)..(80,1)--(105,1)..controls(125,.45)and(155,.15)..(193,0);
+\draw[cB,very thick,dashed] (0,1) ..controls(30,.85)and(60,.55)..(80,0)  (105,0)..controls(125,.55)and(155,.85)..(193,1);
+\node[cA] at (92,.84) {$\ie$}; \node[cB] at (14,.78) {$\is$}; \node[cB] at (182,.8) {$\is$};
+\node[left] at (0,1) {$\icell$}; \node[below] at (40,0){positive}; \node[below] at (92,0){separator}; \node[below] at (150,0){negative};
+\end{tikzpicture}
+\caption{The current changes from the solid to the electrolyte within the positive electrode and back
+within the negative one. The slope of $\ie$ is the local reaction rate $aFj$.}\label{fig:currents}\end{figure}
+\begin{proposition}\label{prop:total}
+The total reaction in each electrode is fixed by the current:
+$\int_\p aFj\,\dd x=\icell$ and $\int_\n aFj\,\dd x=-\icell$.
+\end{proposition}
+\begin{proof}
+Integrate \cref{eq:charge} from the collector, where $\ie=0$, to the separator, where $\ie=\icell$, and
+likewise in the negative electrode.
+\end{proof}
+The \emph{average} reaction rate is thus known at any time. Only its distribution needs a model. The reduced
+model of \cref{ch:reduced} starts from this observation.
+
+The terminal voltage is the difference of the solid potentials at the two collectors,
+\begin{equation}
+V=\phis(0)-\phis(L).\label{eq:voltage}
+\end{equation}
+The collectors themselves and the contacts are neglected. In this cell the ohmic loss of the solid is only
+0.03\,mV at 1C, because both electrodes conduct electrons well.
+
+\begin{ringkas}
+\item Averaging replaces particles and pores by two overlapping continua with the exchange rate $aj$.
+\item The specific area is $3\epss/R$. Bruggeman's relation reduces the transport properties to $\epse^\beta$ of the bulk value.
+\item The current enters in the solid, changes to the electrolyte and back. Its integral fixes the mean reaction rate.
+\item The voltage is the difference of the solid potential between the collectors.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:por1} Calculate $a$ for the negative electrode from $\epss=0.482$ and $R=2\,\mu$m, and the mean flux $j$ at 1C for a thickness of 88\,$\mu$m.
+\item\label{ex:por2} By which factor does the effective conductivity of the separator ($\epse=0.724$) change if $\beta$ is 1.5 instead of 4?
+\item\label{ex:por3} Assume a uniform reaction. Show that the potential in the solid of the positive electrode drops by $\icell L_\p/(2\sigma^{\mathrm{eff}})$, and evaluate it at 1C with 59\,S\,m$^{-1}$.
+\item\label{ex:por4} The particles of an electrode have two radii, $R_1$ and $R_2$, with the volume fractions $\eps_1$ and $\eps_2$. What is $a$? Which single radius gives the same area for the same total volume?
+\end{exercises}

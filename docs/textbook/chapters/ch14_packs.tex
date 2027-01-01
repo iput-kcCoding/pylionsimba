@@ -1,0 +1,56 @@
+\chapter{Cells in series}\label{ch:packs}
+\begin{objectives}
+\item couple several cells through a common current;
+\item predict which cell limits a pack;
+\item see why every cell needs a voltage measurement.
+\end{objectives}
+
+\section{Model}
+In a series connection all cells carry the same current, and their voltages add:
+\begin{equation}
+\icell_1=\icell_2=\dots=\icell,\qquad V_{\mathrm{pack}}=\sum_kV_k.\label{eq:pack}
+\end{equation}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=1mm,y=1mm,font=\small,thick]
+\foreach \k in {1,2,3}{\begin{scope}[shift={(\k*30-30,0)}]
+\draw[fill=cA!8,draw=cA,rounded corners=1mm] (0,0) rectangle (20,12); \node at (10,6) {cell \k}; 
+\draw (20,6)--(30,6); \draw[<->,mute] (1,-3)--(19,-3) node[midway,below]{$V_\k$};\end{scope}}
+\draw (-10,6)--(0,6); \draw[-{Stealth},cB] (-10,6)--(-3,6) node[midway,above]{$\icell$};
+\draw[<->,mute] (-9,-10)--(89,-10) node[midway,below]{$V_{\mathrm{pack}}$};
+\end{tikzpicture}
+\caption{Three cells in series. Each one is a complete P2D model.}\label{fig:packcircuit}\end{figure}
+\code{SeriesPack} collects the equations of several models and adds one algebraic equation for the common current. The cells may differ in all parameters. Each one keeps its own
+temperature, and heat is not exchanged between them. The system of three cells in \cref{lst:pack} has 1050 differential and 243 algebraic equations. The solver needed 0.4\,s.
+\snippet{ch12_operation.py}{pack}{Three different cells}{lst:pack}
+
+\section{The weakest cell}
+\plot{pack}{1}{Discharge of the pack at 1C.}{fig:pack}
+The second cell in \cref{lst:pack} starts with 10\,\% less lithium in its negative electrode, and the third one has a thicker positive electrode. The pack voltage falls from 11.94 to 10.22\,V, and nothing in it
+looks alarming. The single voltages do (\cref{fig:pack}). After 45\,min the second cell reaches the lower limit of its state of charge at 3.20\,V, while the others are at 3.48 and 3.55\,V with 9.6\,\% of their charge left.
+
+\begin{proposition}\label{prop:weak}
+Without balancing, the usable charge of a series connection is at most
+$\min_k\bigl(Q_k\soc_k\bigr)+\min_k\bigl(Q_k(1-\soc_k)\bigr)$, where $Q_k$ and $\soc_k$ are the capacity and the state of charge of cell $k$ at one common instant.
+\end{proposition}
+\begin{proof}
+From this instant each cell can deliver $Q_k\soc_k$ and accept $Q_k(1-\soc_k)$. The same charge passes through all cells, so the smallest values limit both directions.
+\end{proof}
+The bound is at most $\min_kQ_k$ and smaller if the states of charge differ. Balancing makes one of the two minima belong to the weakest cell in both directions. It can recover the loss from different states of charge, but not that from different capacities.
+\begin{keyidea}
+A battery management system measures every cell, because the pack voltage hides the one that reaches a limit first. Estimation has to be done per cell, too.
+\end{keyidea}
+
+\section{Ageing and packs}
+The model of \cref{ch:sei} can be active in every cell. A warmer cell in the middle of a pack ages faster, loses capacity and then sets the limit of the pack. Such studies need coupled temperatures. The surface heat flux can
+be given as a function, which allows an exchange between neighbours in a loop outside the model.
+
+\begin{ringkas}
+\item A series connection adds voltages and shares the current. Each cell is a full model.
+\item The cell with the least charge ends the discharge, the cell with the least room ends the charge.
+\item The pack voltage does not reveal a single critical cell.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:pac1} Three cells of 30\,A\,h have the states of charge 50, 55 and 60\,\%. What is the usable charge before and after balancing?
+\item\label{ex:pac2} The thick cell in \cref{lst:pack} has more sites for lithium in its positive electrode but the same negative electrode. Why does it end at the same state of charge as the first one and with a higher voltage?
+\item\label{ex:pac3} How many equations has a pack with 14 such cells? Estimate the solve time from the one for three cells, if it grows linearly.
+\end{exercises}

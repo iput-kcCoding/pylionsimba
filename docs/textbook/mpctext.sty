@@ -1,0 +1,84 @@
+% mpctext.sty -- textbook layer on top of mpcbook.sty (pdfLaTeX)
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mpctext}[2026/12/23 MPC textbook style]
+\RequirePackage{mpcbook}
+\RequirePackage{amsthm}
+\geometry{top=25mm,bottom=25mm,left=27mm,right=25mm}
+\AtBeginDocument{%
+  \theoremstyle{plain}
+  \newtheorem{theorem}{\tr{Teorema}{Theorem}}[chapter]
+  \newtheorem{proposition}[theorem]{\tr{Proposisi}{Proposition}}
+  \newtheorem{lemma}[theorem]{\tr{Lema}{Lemma}}
+  \newtheorem{corollary}[theorem]{\tr{Akibat}{Corollary}}
+  \theoremstyle{definition}
+  \newtheorem{definition}[theorem]{\tr{Definisi}{Definition}}
+  \newtheorem{assumption}[theorem]{\tr{Asumsi}{Assumption}}
+  \newtheorem{example}[theorem]{\tr{Contoh}{Example}}
+  \theoremstyle{remark}
+  \newtheorem{remark}[theorem]{\tr{Catatan}{Remark}}}
+% ---- cross-references: \cref prints the name and the number as one link
+\RequirePackage[nameinlink,capitalise]{cleveref}
+\crefname{listing}{Listing}{Listings}
+\Crefname{listing}{Listing}{Listings}
+\crefname{exercise}{Exercise}{Exercises}
+\crefname{assumption}{Assumption}{Assumptions}
+\AtBeginDocument{\ifid
+  \crefname{part}{Bagian}{Bagian}\crefname{chapter}{Bab}{Bab}
+  \crefname{section}{Subbab}{Subbab}\crefname{subsection}{Subbab}{Subbab}
+  \crefname{appendix}{Lampiran}{Lampiran}
+  \crefname{equation}{Pers.}{Pers.}\crefname{figure}{Gambar}{Gambar}
+  \crefname{table}{Tabel}{Tabel}\crefname{listing}{Kode}{Kode}
+  \crefname{theorem}{Teorema}{Teorema}\crefname{proposition}{Proposisi}{Proposisi}
+  \crefname{lemma}{Lema}{Lema}\crefname{corollary}{Akibat}{Akibat}
+  \crefname{definition}{Definisi}{Definisi}\crefname{assumption}{Asumsi}{Asumsi}
+  \crefname{example}{Contoh}{Contoh}\crefname{remark}{Catatan}{Catatan}
+  \crefname{exercise}{Soal}{Soal}
+  \newcommand{\crefpairconjunction}{ dan }\newcommand{\creflastconjunction}{, dan }
+  \newcommand{\crefrangeconjunction}{ sampai }\fi}
+\newtcolorbox{algo}[1]{enhanced,colback=paper,colframe=mute!60,boxrule=.5pt,sharp corners,
+  fonttitle=\bfseries,coltitle=ink,colbacktitle=mute!18,title={\tr{Algoritma}{Algorithm}: #1}}
+\newtcolorbox{objectives}{enhanced,breakable,colback=cA!5,colframe=cA,boxrule=0pt,leftrule=3pt,sharp corners,
+  before upper={\textbf{\tr{Tujuan pembelajaran}{Learning objectives}}\par\smallskip}}
+\newcommand{\script}[1]{\texttt{\detokenize{#1}.m}}
+\newcommand{\proofref}[1]{\tr{Bukti: Lampiran}{Proof: Appendix}~\ref{#1}.}
+\newenvironment{exercises}{\section*{\tr{Soal latihan}{Exercises}}\addcontentsline{toc}{section}{\tr{Soal latihan}{Exercises}}%
+  \begin{enumerate}[label=\textbf{\thechapter.\arabic*},leftmargin=3em,itemsep=3pt]}{\end{enumerate}}
+% \exitem\label[exercise]{key}: an exercise that \cref can refer to
+\newcommand{\exitem}{\renewcommand{\theenumi}{\thechapter.\arabic{enumi}}\item}
+\newcommand{\notes}{\section*{\tr{Catatan pustaka}{Bibliographical notes}}\addcontentsline{toc}{section}{\tr{Catatan pustaka}{Bibliographical notes}}}
+\newcommand{\summary}{\section{\tr{Ringkasan}{Summary}}}
+\newcommand{\tabl}[1]{\input{tabs/#1}\ignorespaces}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\rank}{rank}
+\newcommand{\XX}{\mathcal X}\newcommand{\UU}{\mathcal U}\newcommand{\WW}{\mathcal W}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\codefile}[1]{\subsection*{\texttt{\detokenize{#1}.m}}\lstinputlisting{matlab/#1.m}}
+% \py{name}: inline code. \snippet{file}{marker}{caption}{label}: the part of code/file
+% between "# snippet: marker" and "# snippet: end"; kept on one page if it is short
+\newcommand{\py}[1]{\texttt{\detokenize{#1}}}
+\RequirePackage{needspace}
+\newsavebox{\snippetbox}
+\newcommand{\snippet}[4]{\par
+  \setbox\snippetbox=\vbox{%
+    \lstinputlisting[style=book,rangeprefix=\#\ snippet:\ ,includerangemarker=false,
+      linerange=#2-end,caption={#3 (\texttt{\detokenize{#1}})},label={#4}]{code/#1}}%
+  \ifdim\ht\snippetbox<0.5\textheight
+    \Needspace{\dimexpr\ht\snippetbox+\baselineskip\relax}%
+  \else\Needspace{8\baselineskip}\fi
+  \unvbox\snippetbox\par}
+\sisetup{per-mode=symbol}
+\emergencystretch=1.5em
+% layout: figures never wider than the text, floats close to their reference
+\RequirePackage{adjustbox}
+\renewcommand{\fig}[3]{\begin{figure}[htbp]\centering\begin{adjustbox}{max width=\linewidth}\input{figs/#1}\end{adjustbox}\caption{#2}\label{#3}\end{figure}}
+\renewcommand{\topfraction}{.9}\renewcommand{\bottomfraction}{.7}\renewcommand{\textfraction}{.08}
+\renewcommand{\floatpagefraction}{.85}\setcounter{topnumber}{3}\setcounter{totalnumber}{5}
+\makeatletter\setlength{\@fptop}{0pt}\setlength{\@fpsep}{16pt}\makeatother
+\titleformat{\chapter}[display]{\sffamily\bfseries\Huge\color{ink}\raggedright\hyphenpenalty=10000}{\normalsize\color{cA}\MakeUppercase{\chaptertitlename}\ \thechapter}{4pt}{}
+\titleformat{\part}[display]{\centering\sffamily\bfseries\Huge\color{ink}}{\Large\color{cA}\partname\ \thepart}{10pt}{}
+\linespread{1.06}
+% companion volumes: proofs stand next to the results
+\newenvironment{idea}{\par\smallskip\noindent\textit{\tr{Gagasan pembuktian.}{Idea of the proof.}}\ }{\par}
+\makeatletter\newcommand{\rows}[1]{\@@input data/#1.tex }\makeatother
+\newcommand{\tab}[4]{\begin{table}[htbp]\centering\small\caption{#1}\label{tab:#2}\begin{tabular}{#3}\toprule #4\\\midrule\rows{#2}\bottomrule\end{tabular}\end{table}}

@@ -1,0 +1,124 @@
+\chapter{Solutions to the exercises}\label{app:solutions}
+The solutions are short on purpose. Numbers that need a simulation come from \code{d_solutions.py}. Exercises that ask for an experiment have more than one good answer.
+\newcommand{\sol}[1]{\par\smallskip\noindent\textbf{\Cref{#1}.}\enspace}
+
+\section*{\Cref{ch:first}}
+\sol{ex:first1} $29.23\cdot0.1=2.9$\,A. The capacity is about 2.9\,A\,h, since 1C empties the cell in one hour.
+\sol{ex:first2} $29.23\cdot0.1=2.9$\,W\,m$^{-2}$. In 600\,s this is 1754\,J\,m$^{-2}$, which warms the cell by 4.7\,K. The simulation shows less because of cooling.
+\sol{ex:first3} The minimum voltage ends the discharge after 1171\,s. Only 65\,\% of the capacity was used. The salt concentration at the positive collector is then practically zero.
+
+\section*{\Cref{ch:porous}}
+\sol{ex:por1} $a=3\cdot0.482/2\cdot10^{-6}=7.23\cdot10^5$\,m$^{-1}$. By \cref{prop:total}, $\abs j=29.23/(96485\cdot7.23\cdot10^5\cdot88\cdot10^{-6})=4.8\cdot10^{-6}$\,mol\,m$^{-2}$\,s$^{-1}$.
+\sol{ex:por2} $0.724^{1.5}=0.616$ against $0.724^4=0.275$: a factor of 2.2.
+\sol{ex:por3} $\is=\icell(1-x/L_\p)$. Integration of $\is/\sigma^{\mathrm{eff}}$ gives $\icell L_\p/(2\sigma^{\mathrm{eff}})=29.23\cdot80\cdot10^{-6}/118=0.02$\,mV.
+\sol{ex:por4} $a=3(\eps_1/R_1+\eps_2/R_2)$. The equivalent radius is $(\eps_1+\eps_2)/(\eps_1/R_1+\eps_2/R_2)$, a harmonic mean. Small particles dominate the area.
+
+\section*{\Cref{ch:electrolyte}}
+\sol{ex:ele1} $\epse\partial_t\ce=-\partial_xN_++aj=\partial_x(\Deff\partial_x\ce)-\frac{\tplus}F\partial_x\ie+aj$. With $\partial_x\ie=aFj$ the last two terms give $(1-\tplus)aj$.
+\sol{ex:ele2} $\kappa^{\mathrm{eff}}=0.275\cdot1.19=0.327$\,S\,m$^{-1}$, and $29.23\cdot25\cdot10^{-6}/0.327=2.2$\,mV.
+\sol{ex:ele3} $\frac{2\Rg T}F(1-\tplus)\ln\frac{1600}{150}=51.4\cdot0.636\cdot2.367=77$\,mV.
+\sol{ex:ele4} The difference is proportional to the thickness, $+20\,\%$. The time constant is proportional to its square, $+44\,\%$.
+
+\section*{\Cref{ch:particles}}
+\sol{ex:par1} $jR/(5\Ds)=4.8\cdot10^{-6}\cdot2\cdot10^{-6}/(5\cdot3.9\cdot10^{-14})=49$\,mol\,m$^{-3}$, or 0.0016 in stoichiometry. This is why the particles hardly matter in this cell.
+\sol{ex:par2} $3\int_0^1\rho^{m+2}\dd\rho=3/(m+3)$.
+\sol{ex:par3} Quadratic: zero at once. Quartic: $q$ starts at $-\frac34j/\Ds$ and decays, so $\csurf-\avg{\cs}=-\frac{6}{35}\frac{jR}{\Ds}\ee^{-30\Ds t/R^2}$. It jumps from $-\frac15$ to $-\frac6{35}$ at $t=0$.
+\sol{ex:par4} The transition takes $(5/2)^2=6.25$ times as long. At the same $\epss$ the area falls by 2.5, so $j$ grows by 2.5, and $jR$ by 6.25 as well.
+
+\section*{\Cref{ch:kinetics}}
+\sol{ex:kin1} $Fj=\icell/(aL_\p)=29.23/(8.85\cdot10^5\cdot80\cdot10^{-6})=0.413$\,A\,m$^{-2}$.
+\sol{ex:kin2} Exact: $51.4\cdot\arsinh(0.1206)=6.18$\,mV. Linear: $25.7\cdot0.41/1.7=6.20$\,mV.
+\sol{ex:kin3} $\exp\bigl[\frac{30000}{8.314}\bigl(\frac1{298.15}-\frac1{283.15}\bigr)\bigr]=\exp(-0.641)=0.53$.
+\sol{ex:kin4} $\phis-\phie=U_\n+\eta$ at the separator. The sum of the reaction overpotential and the shift of $U_\n$ by diffusion may reach 0.1\,V.
+
+\section*{\Cref{ch:heat}}
+\sol{ex:hea1} $-\ie\partial_x\phie$ is negative where diffusion drives the current against the field. The entropy production contains the gradient of the electrochemical potential, not only that of $\phie$. The heat of mixing accounts for the rest, and the second law holds for the sum.
+\sol{ex:hea2} $1\cdot10^{-4}/0.3=3\cdot10^{-4}$. Values far below 0.1 mean a uniform temperature.
+\sol{ex:hea3} $Q_{\mathrm{rev}}$ is linear in $j$: $-1.2$\,W\,m$^{-2}$. It cools the cell.
+\sol{ex:hea4} $29.23\cdot0.11/0.43=7.5$\,K.
+
+\section*{\Cref{ch:sei}}
+\sol{ex:sei1} $\exp(0.05\cdot96485/(2\cdot8.314\cdot298.15))=\exp(0.973)=2.6$.
+\sol{ex:sei2} $R_{\mathrm f}=20\cdot10^{-9}/3.8\cdot10^{-7}=0.053$\,$\Omega$\,m$^2$, and $0.46\cdot0.053=24$\,mV.
+\sol{ex:sei3} $(1-f)^{1000}=0.8$ gives $f=2.2\cdot10^{-4}$. The simulated loss of $4.7\cdot10^{-8}$ per charge is almost five thousand times smaller. The parameter is not that of a real cell.
+
+\section*{\Cref{ch:volumes}}
+\sol{ex:vol1} Harmonic: $2\cdot0.1/1.1=0.18$. Arithmetic: 0.55, three times too large.
+\sol{ex:vol2} $\sigma^{\mathrm{eff}}(\phi_2-\phi_1)/h+\icell=aFh\,j_1$.
+\sol{ex:vol3} $\log_2(2.54/0.66)=1.94$. With order two, $V\approx V_{10}+(V_{10}-V_5)/3$.
+\sol{ex:vol4} $Q_{\mathrm{ohm}}$ is the square of a gradient that is interpolated to the nodes. Near the edges one-sided formulas are used, and the sum over the nodes does not repeat the integration by parts of \cref{prop:energy}. A product of edge fluxes and edge differences would.
+
+\section*{\Cref{ch:radial}}
+\sol{ex:rad1} $\frac1{\rho^2}\partial_\rho(\rho^2\partial_\rho c)=\partial_{\rho\rho}c+\frac2\rho\partial_\rho c$. For $\Ds(c)$ the term $\frac{\dd\Ds}{\dd c}(\partial_\rho c)^2$ is missing.
+\sol{ex:rad2} $60+2\cdot20\cdot12+80+20+40=680$ (salt, particles, temperature, film, mean gradient).
+\sol{ex:rad3} $h<2/(31035/103\,\mathrm s)=6.6$\,ms.
+
+\section*{\Cref{ch:dae}}
+\sol{ex:dae1} There are two equations for the single unknown $\icell$ and none is left for it to satisfy both. In general they contradict each other.
+\sol{ex:dae2} $R\icell^2+U\icell-P=0$ has one positive root for $P>0$. On discharge, $P<0$, the discriminant $U^2+4RP$ must not be negative: the largest power is $U^2/(4R)$. The root with the smaller current is the useful one.
+\sol{ex:dae3} $k=1$: $y_n-y_{n-1}=hf(y_n)$, so $y_n=y_{n-1}/(1+\lambda h)$. It is stable for every $h>0$.
+
+\section*{\Cref{ch:parameters}}
+\sol{ex:prm1} $29.2\cdot1.2\cdot0.1=3.5$\,A\,h. The positive electrode has 1.88 times the sites of the negative one before the change and 1.56 times after it. The needed range $\Delta y$ grows from 0.45 to 0.54. Starting at $y=0.992$ the end is $y=0.45$, below the recommended limit of about 0.5 for LiCoO$_2$.
+\sol{ex:prm2} The line gives $\Delta y=-0.6\cdot0.496=-0.298$, the balance of lithium $-0.6\cdot0.841\cdot0.533=-0.269$. The difference is 0.029.
+\sol{ex:prm3} Yes. After 15\,min the diffusivity of the electrolyte changes the voltage by $-30$\,mV, the positive electrode by $+17$\,mV and the conductivity by $-9$\,mV. The signs are those of a charge, where a smaller loss means a lower voltage.
+
+\section*{\Cref{ch:operation}}
+\sol{ex:ope1} Solve three times and join the results: \code{solve(600, current_density=43.8)}, \code{solve(300, current_density=0.0, initial_state=a.last_state)}, \code{solve(3600, current_density=29.2, initial_state=b.last_state)}, with the upper cut-off of 4.1\,V in the parameter set. The first phase may end early.
+\sol{ex:ope2} $\icell=K(V^*-V)$ and $V=U+R\icell$ give the offset $(V^*-U)/(1+KR)$. For 10\,mV, $KR=14$ and $K=2800$\,A\,m$^{-2}$\,V$^{-1}$, with $\icell=28$\,A\,m$^{-2}$.
+\sol{ex:ope3} The state of charge reaches the limit of 90\,\% in the parameter set. Change \code{"Upper state of charge cut-off"}, or use \code{check_events=False}.
+
+\section*{\Cref{ch:limits}}
+\sol{ex:lim1} $98.8/(0.891\cdot29.2)=3.80$\,V and $68.8/(0.651\cdot29.2)=3.62$\,V.
+\sol{ex:lim2} $(2.9+2)\cdot2100/372=27.7$\,K, close to the simulated 26.7\,K.
+\sol{ex:lim3} With $\epse=0.45$ and $\epss=0.525$ the discharge at 2C uses 88\,\% instead of 65\,\%. The transport factor $\epse^4$ grows by 1.87. The positive electrode loses 11\,\% of its sites, which has no effect on the capacity as long as the negative electrode limits it, but its stoichiometry range widens.
+
+\section*{\Cref{ch:packs}}
+\sol{ex:pac1} Before: $15+12=27$\,A\,h. After: 30\,A\,h.
+\sol{ex:pac2} The state of charge is defined by the negative electrode, which is the same. The thicker positive electrode changes its stoichiometry less and stays at a higher potential.
+\sol{ex:pac3} $14\cdot350=4900$ differential and $14\cdot81=1134$ algebraic equations. At 0.13\,s per cell about 1.8\,s.
+
+\section*{\Cref{ch:validation}}
+\sol{ex:val1} Equal weights: $(0+0.0625+0.25+0.5625+1)/5=0.375$. Exact: 0.6.
+\sol{ex:val2} None. Numbers 1 to 4 concern the heat, and number 5 only the displayed state of charge. It changes the \emph{end} of a discharge if the state of charge ends it.
+\sol{ex:val3} Charge and discharge by the same small charge at the same rate. The reversible parts cancel, and the sum of the heat must equal the electrical energy lost. The difference of both isolates the reversible part, which must be $2QT\,\dd U_{\mathrm{cell}}/\dd T$.
+
+\section*{\Cref{ch:pybamm}}
+\sol{ex:pyb1} $5/0.1027=48.7$\,A\,m$^{-2}$. A positive current discharges in PyBaMM, so \code{current_density=-48.7}.
+\sol{ex:pyb2} $10\cdot(4.95/0.71)^{1/0.95}=77$ nodes per layer.
+\sol{ex:pyb3} At C/5 the difference is 1.1\,mV instead of about 12\,mV. The gradients in the electrolyte and the spread of the reaction, which SPMe neglects or linearises, are proportional to the current or to its square.
+
+\section*{\Cref{ch:reduced}}
+\sol{ex:red1} $\nu\cosh(\nu(1-\zeta))/\sinh\nu\to1$. The ratio is $\cosh\nu$.
+\sol{ex:red2} $A$ grows with $aL^2$, and $r$ does not change at the same local current. $\nu$ doubles, apart from the small effect of the lower $\bar u$. $u(0)/\bar u=\nu\coth\nu$ is 3.0 and 6.0.
+\sol{ex:red3} The lithium in the negative electrode, that in the positive electrode and the salt. At zero input nothing changes them.
+\sol{ex:red4} The distribution of the reaction is given by an explicit formula instead of an equation for the potentials. The voltage is then an output.
+
+\section*{\Cref{ch:filter}}
+\sol{ex:fil1} $0.005\cdot10=5$ points.
+\sol{ex:fil2} $P(1-Kh)$ with $K=Ph/(h^2P+R)$. Here $\sqrt{0.01\cdot2.5\cdot10^{-5}/(0.0025+2.5\cdot10^{-5})}=0.00995$, one point, which is $\sqrt R/h$.
+\sol{ex:fil3} The noise of both sensors is independent, see \cref{prop:sequential}. The inversion of a matrix is saved.
+\sol{ex:fil4} 1.7 points and 0.9 points.
+
+\section*{\Cref{ch:formulation}}
+\sol{ex:for1} Variables: $14\cdot31+30+180=644$. Constraints: $14\cdot31+180=614$.
+\sol{ex:for2} The scaled violation is $0.005$, so $\lambda=2\cdot10^4\cdot0.005=100$. For 0.01\,K five times the weight is needed, $5\cdot10^4$.
+\sol{ex:for3} The derivative with respect to $\varepsilon$ is $\rho-\lambda-\mu=0$ with the multiplier $\mu\ge0$ of $\varepsilon\ge0$. For $\rho>\lambda$, $\mu>0$ and thus $\varepsilon=0$. The cost has a kink at the limit, so additional variables and multipliers are needed, and the quadratic programme has no curvature in $\varepsilon$.
+\sol{ex:for4} The cost penalises the change $v_0-v_{-1}$. Without it the first input could jump at every sample.
+
+\section*{\Cref{ch:charging}}
+\sol{ex:cha1} $0.6/(22.3/60)=1.61$C and $0.6/(20.2/60)=1.78$C.
+\sol{ex:cha2} $0.434\cdot10=4.3$\,W\,m$^{-2}$, which allows a loss of 0.11\,V.
+\sol{ex:cha3} Simulate constant currents at several temperatures and find the largest one with $\eta_{\mathrm{pl}}>\eta_{\min}$, as a function of temperature and state of charge. The map knows nothing about the history of the electrolyte and has to be conservative.
+\sol{ex:cha4} Times of 34.8 and 32.0\,min with $3+1+3$ and $4+2+4$ volumes, and lowest plating potentials of 53 and 43\,mV. With $6+3+6$ volumes the potential stays above 33\,mV, but the charge stops at 79.7\,\%, because the filter overestimates the state of charge slightly. All three charges now avoid plating. The time is longer than that of the tuned CC--CV.
+
+\section*{\Cref{ch:solvers}}
+\sol{ex:sol1} $\nabla^2\frac12\norm r^2=J\T J+\sum r_i\nabla^2r_i$, and the second term vanishes. The curvature of the constraints, weighted with their multipliers, is still missing.
+\sol{ex:sol2} 15 variables, the inputs. All limits on states become dense rows.
+\sol{ex:sol3} The time is measured on a PC. A microcontroller is one or two orders of magnitude slower, one processor may serve many cells, and a short delay leaves time for other tasks and saves energy.
+
+\section*{\Cref{ch:embedded}}
+\sol{ex:emb1} $14^3+14\cdot\frac{14\cdot15}2=2744+1470=4214$. This is less than 1\,\% of the prediction. The model and its Jacobian dominate.
+\sol{ex:emb2} $14\cdot1.5\cdot10^6\cdot3/168\cdot10^6=0.38$\,s, or 3.8\,\%.
+\sol{ex:emb3} Inputs of different origin can be passed without copying, and a null pointer means zero for an input and \emph{not needed} for an output.
+\sol{ex:emb4} Fewer volumes or no mode (less accuracy), no Jacobian and a filter with sampled points instead (more evaluations), or a Jacobian by differences (less accuracy). The option \code{-Os} is already in the table.

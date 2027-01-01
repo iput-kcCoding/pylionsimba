@@ -1,0 +1,105 @@
+\chapter{A model for real time}\label{ch:reduced}
+\begin{objectives}
+\item reduce the P2D model to an ordinary differential equation with few states;
+\item derive the distribution of the reaction in a porous electrode;
+\item know the accuracy of the reduction and its limits.
+\end{objectives}
+
+\section{Requirements}
+An estimator or a predictive controller evaluates the model and its derivatives many thousand times per sample. The P2D model with hundreds of states and an implicit solver is too heavy for this. The reduced model
+should
+\begin{itemize}
+\item be an explicit ordinary differential equation, $\dot x=f(x,u)$, with outputs $y=h(x,u)$;
+\item predict voltage, temperature \emph{and} the plating potential;
+\item use the parameters of the full model, without any fitting.
+\end{itemize}
+The idea behind single-particle models with electrolyte \cite{marquis2019,perez2017} is the starting point. By \cref{prop:total} the mean reaction in each electrode is known. If it is assumed uniform, all particles of an electrode behave alike, and one of
+them suffices. Two additions make the model accurate enough for this cell: a better distribution of the reaction and its slow change.
+
+\section{States}
+\begin{table}[htbp]\centering\small
+\caption{States of the reduced model, all dimensionless. With the default settings there are 14.}\label{tab:states}
+\begin{tabular}{@{}llr@{}}\toprule
+Symbol & Meaning & Number\\\midrule
+$x,y$ & mean stoichiometry, negative and positive & 2\\
+$q_\n,q_\p$ & mean gradient in the particle, quartic profile & 2\\
+$m_\n,m_\p$ & first mode of the stoichiometry across the electrode & 2\\
+$\ce/c_{\mathrm e,0}$ & salt in $3+1+3$ volumes & 7\\
+$(T-\Tref)/10\,\mathrm K$ & temperature & 1\\\bottomrule
+\end{tabular}\end{table}
+Particles follow \cref{prop:mean,prop:quartic} with the mean flux, the electrolyte follows \cref{eq:fv} on a coarse mesh, and the temperature follows \cref{eq:lumped}.
+
+\section{Distribution of the reaction}\label{sec:distribution}
+How is the reaction distributed in an electrode? Let $\zeta$ run from the separator (0) to the collector (1), and let $u(\zeta)$ be the local current density on the particles. The solid is a good conductor, so $\phis$ is uniform. Two local resistances
+oppose the current: that of the reaction and that of the diffusion in the particles in the quasi-steady state,
+\begin{equation}
+r=\underbrace{\frac{\Rg T}{F\,i_0\sqrt{1+s^2}}}_{\text{reaction}}+\underbrace{\frac{\abs{U'}R}{5F\Ds\cmax}}_{\text{particle}},\qquad s=\frac{\bar u}{2i_0}.\label{eq:local}
+\end{equation}
+The first term is the slope of \cref{prop:bvinv} at the mean current $\bar u$, and the second one combines \cref{prop:quadratic} with the slope $U'$ with respect to the stoichiometry. The current in the electrolyte meets the resistance $A=aL^2/\keff$.
+\begin{proposition}\label{prop:cosh}
+With uniform concentrations the reaction is distributed as
+\begin{equation}
+u(\zeta)=\bar u\,\frac{\nu\cosh\nu(1-\zeta)}{\sinh\nu},\qquad\nu=\sqrt{A/r},\label{eq:cosh}
+\end{equation}
+and the potential difference $\phis-\phie$ at the separator exceeds the open-circuit potential by $\bar u\sqrt{Ar}\,\coth\nu$, in linear approximation.
+\end{proposition}
+\begin{proof}
+Let $\psi=\phis-\phie-U(\avg{\cs})=ru$. Ohm's law and \cref{eq:charge} give, with the scaled coordinate, $\psi''=A\,u$ and thus $u''=\nu^2u$. No current flows in the electrolyte at the collector, so $u'(1)=0$ and $u=c\cosh\nu(1-\zeta)$. The mean of $u$ is $c\sinh(\nu)/\nu=\bar u$.
+At the separator $\psi(0)=ru(0)=r\bar u\nu\coth\nu=\bar u\sqrt{Ar}\coth\nu$.
+\end{proof}
+For this cell $\nu$ is about 3.1 in the positive and 2.7 in the negative electrode at half charge. The reaction at the separator is then three times the mean. A uniform reaction is a poor assumption, and for the plating
+potential it is wrong in the dangerous direction.
+
+\section{Slow redistribution}
+An uneven reaction fills the front of the electrode faster. Its potential changes, and the reaction moves to the back. This takes minutes. The stoichiometry is therefore expanded as $x(\zeta)=\avg x+m\sqrt2\cos\pi\zeta+\dots$ For the mode $k$ the balance of the potentials gives the additional current
+\begin{equation}
+u_k=-\frac{U'\,m_k+\chi\,(\ln\ce)_k}{r+A/(k\pi)^2},\qquad \chi=\frac{2\Rg T(1-\tplus)}{F},\label{eq:mode}
+\end{equation}
+where $U'<0$ is the slope of the open-circuit potential and $(\ln\ce)_k$ is the projection of $\ln\ce$ on the mode. The denominator is the sum of the local resistance and of the resistance of the electrolyte for a pattern with this wavelength. The mode then follows from the same balance as the mean,
+\begin{equation}
+\dot m_k=-\frac{3}{FR\cmax}\,\Bigl(\sqrt2\,\bar u\,\frac{A/(k\pi)^2}{r+A/(k\pi)^2}+u_k\Bigr).\label{eq:modedot}
+\end{equation}
+The first term in the bracket is the projection of \cref{eq:cosh}. The second one drives the mode back. \Cref{eq:mode,eq:modedot} are a linearisation that was derived for pylionsimba. Their accuracy rests on the comparison below, not on a theorem.
+
+\section{Output equations}
+The voltage consists of the same parts as in \cref{eq:split}:
+\begin{equation}
+V=U_\p(y_{\mathrm s})+\Pi_\p-U_\n(x_{\mathrm s})-\Pi_\n+\chi\bigl(\langle\ln\ce\rangle_\p-\langle\ln\ce\rangle_\n\bigr)+\icell\Bigl(\frac{L_\s}{\kappa_\s}+\frac{L_\p}{3\sigma_\p}+\frac{L_\n}{3\sigma_\n}\Bigr),\label{eq:vred}
+\end{equation}
+where $\Pi_k=\eta_k+\bar u_k(\sqrt{Ar}\coth\nu-r)$ plus the contribution of the modes, with $\eta_k$ from the exact inverse of the Butler--Volmer equation. The plating potential is $U_\n(x_{\mathrm s})+\Pi_\n$ with corrections for the solid and for the concentration at the separator.
+
+\section{Accuracy}
+\snippet{ch17_reduced.py}{reduced}{Simulation of the reduced model}{lst:reduced}
+\begin{table}[htbp]\centering\small
+\caption{RMS error of the voltage against the P2D model over 15\,min, and largest error of the plating potential during the charge at 2C. Discharges start at 90\,\%, charges at 20\,\%.}\label{tab:reduced}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+& & \multicolumn{2}{c}{discharge [mV]} & \multicolumn{2}{c}{charge [mV]} & plating\\
+Variant & states & 1C & 2C & 1C & 2C & [mV]\\\midrule\rows{reduced}\bottomrule
+\end{tabular}\end{table}
+\plot{reduced}{1}{P2D model (solid) and reduced model with one mode (dashed). Lower right: error over the rate.}{fig:reduced}
+\Cref{tab:reduced} shows what the parts contribute. One mode halves the error at moderate currents. Three modes are \emph{worse} than one, which shows that the linearisation and the coarse electrolyte limit the accuracy, not the number of modes. Errors of different origin cancel
+partly. The electrolyte mesh matters most: with $6+3+6$ volumes the error falls to 2\,mV at 1C and 7\,mV at a charge with 2C.
+
+With a single separator volume and two volumes per electrode the errors exceed 80\,mV. With one volume per electrode the simulation diverges.
+\begin{caution}[Range of validity]
+At 1C the default model is accurate to 5\,mV, at 2C only to 20\,mV. The temperature error at 2C reaches 3\,K after 15\,min, because the heat is proportional to the error of the loss. An estimator inherits these errors (\cref{ch:filter}), and a cold cell makes them larger (\cref{ch:charging}).
+\end{caution}
+
+\section{Discretisation in time}\label{sec:rk4}
+For a sample time $\Delta t$ the classical Runge--Kutta method gives the map $x_{k+1}=\Phi(x_k,u_k)$. It is stable for real eigenvalues $\lambda<0$ if $\abs{\lambda}h<2.785$. The fastest time constant of the default model is 3.4\,s at 25\,°C, and it shrinks at high temperature. pylionsimba chooses the number of steps so that the product stays below
+30\,\% of the limit at 330\,K. This gives 5 steps for $\Delta t=10$\,s and 9 for 20\,s.
+
+Finer electrolyte meshes pay with stability. For $4+2+4$ volumes 78 steps are needed in 20\,s, and for $6+3+6$ volumes 246. The thin separator, divided into several volumes, is the cause. An implicit method would be the better choice for such meshes.
+
+\begin{ringkas}
+\item One particle per electrode, coarse electrolyte volumes and one temperature give a model with 14 states.
+\item The reaction is distributed like $\cosh\nu(1-\zeta)$. This matters for the voltage and even more for plating.
+\item One cosine mode describes the slow redistribution. More modes do not help.
+\item The error is about 5\,mV at 1C and 20\,mV at 2C. A finer electrolyte mesh reduces it, at the price of more steps in time.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:red1} Show that \cref{eq:cosh} tends to a uniform reaction for $\nu\to0$. What is the ratio $u(0)/u(1)$ in general?
+\item\label{ex:red2} The electrode becomes twice as thick at the same porosity. How does $\nu$ change, and what is the ratio $u(0)/\bar u$ for $\nu=3$ and $\nu=6$?
+\item\label{ex:red3} The matrix of the linearised model has three eigenvalues that are zero. Which quantities do they belong to?
+\item\label{ex:red4} Why does the reduced model not need an algebraic equation, although the P2D model has 81?
+\end{exercises}

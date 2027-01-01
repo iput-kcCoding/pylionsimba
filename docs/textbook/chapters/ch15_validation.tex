@@ -1,0 +1,75 @@
+\chapter{How far can the results be trusted?}\label{ch:validation}
+\begin{objectives}
+\item distinguish the tests of a code from the validation of a model;
+\item know the five defects of LIONSIMBA and their size;
+\item plan the tests for your own extension.
+\end{objectives}
+
+\section{Three different questions}
+\begin{enumerate}
+\item Does the code solve the equations correctly? This is \emph{verification}. It is answered with mathematics: convergence, conservation, exact solutions.
+\item Do two programs agree? This is a \emph{comparison of codes}. It finds errors that both do not share.
+\item Do the equations describe the cell? This is \emph{validation}, and it needs measurements. \textbf{This book and the package contain none.}
+\end{enumerate}
+
+\section{Verification}
+\begin{table}[htbp]\centering\small
+\caption{Tests against exact statements.}\label{tab:verification}
+\begin{tabularx}{\linewidth}{@{}P{45mm}Ll@{}}\toprule
+Statement & Result & Source\\\midrule
+Salt is conserved & relative change $2\cdot10^{-14}$ & \cref{ch:electrolyte}\\
+Charge equals the change of the state of charge & 80.0 against 80.0\,\% & \cref{ch:operation}\\
+Sphere after a step & error falls to $2\cdot10^{-5}$ with 20 nodes & \cref{ch:radial}\\
+Voltage converges with the mesh & order 1.93 to 2.02 & \cref{ch:volumes}\\
+Heat equals the electrical loss & deviation halves with the mesh, 2.5\,\% at 80 nodes & \cref{ch:heat}\\
+Identity of the losses \cref{eq:split} & $4\cdot10^{-15}$\,V & \cref{ch:kinetics}\\\bottomrule
+\end{tabularx}\end{table}
+
+\section{Comparison with the original}
+The right-hand side of pylionsimba was compared with the MATLAB file \code{batteryModel.m}, which was executed in GNU Octave. Both received the same random states. The agreement is at the level of rounding for the combinations of options that were tested.
+This test covers the equations, not the complete simulation: the main script \code{startSimulation.m} was not run, since no MATLAB licence was available.
+
+\section{Five defects}\label{sec:defects}
+The close reading that a port requires revealed five defects in LIONSIMBA at commit \code{d1cf29a}.
+\begin{table}[htbp]\centering\small
+\caption{Defects of LIONSIMBA. The option \code{"MATLAB quirks"} keeps or corrects all of them together.}\label{tab:defects}
+\begin{tabularx}{\linewidth}{@{}rP{52mm}LP{32mm}@{}}\toprule
+& Place & Defect & Effect\\\midrule
+1 & \code{heatGenerationRates.m}, \code{thermalModel_pde.m} & Diffusion term of the ohmic heat with the wrong sign (\cref{sec:sign}) & heat more than doubled\\
+2 & \code{thermalModel_lumped.m} & Entropic heat changes its sign on discharge (\cref{sec:lumped}) & wrong sign on discharge\\
+3 & \code{ThermalDerivatives.m} & Gradient of $\ce$ in the negative electrode divided by the spacing of the positive one & wrong heat if the spacings differ\\
+4 & \code{thermalModel_pde.m} & Current divided by the voltage a second time at constant power & negligible\\
+5 & state of charge & Radial average without the weight $r^2$ & bias while gradients exist\\\bottomrule
+\end{tabularx}\end{table}
+
+Only the first one changes results of typical studies visibly. In the simulation of \cref{fig:heat} it raises the warming after 40\,min from 3.7 to 5.9\,K.
+\begin{caution}[Interpreting published results]
+Studies that used the thermal model of LIONSIMBA in this version may contain this error. Whether it affected a particular publication depends on its version, on its settings and on a fit of the cooling, which can hide it. This book makes no claim about
+any publication.
+\end{caution}
+The defects were found in the code and not in the paper \cite{torchio2016}. They do not diminish the merit of a toolbox that made this model accessible to many. They show how a wrong sign can survive for years if no test checks a conservation law.
+
+\section{Comparison with PyBaMM}
+\Cref{ch:pybamm} compares the corrected equations with the independent implementation in PyBaMM. Both converge to the same solution.
+
+\section{Testing your own model}
+\begin{keyidea}[A short list]
+\begin{enumerate}
+\item Check a conservation law: lithium, salt, charge, energy.
+\item Refine mesh and tolerance, and report the change.
+\item Find a limit with an exact solution: small current, long time, infinite conductivity.
+\item Compare with an independent code, with \emph{all} parameters equal.
+\item Only then compare with measurements, and keep data that were not used for fitting.
+\end{enumerate}
+\end{keyidea}
+
+\begin{ringkas}
+\item Verification, comparison and validation answer different questions. The last one is open here.
+\item LIONSIMBA has five defects. The sign of the diffusion term in the heat is the important one.
+\item Conservation laws are the cheapest and most powerful tests.
+\end{ringkas}
+\begin{exercises}
+\item\label{ex:val1} A radial grid has five nodes at $\rho=0,0.25,\dots,1$ and the profile $c=\rho^2$. Compare the average with equal weights with the exact one.
+\item\label{ex:val2} Which of the five defects would be found by a comparison of the voltage in an isothermal discharge?
+\item\label{ex:val3} Design a test for the reversible heat that does not use a second code.
+\end{exercises}
