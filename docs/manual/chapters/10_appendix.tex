@@ -18,6 +18,7 @@ Each pass of a loop is slow & A new \code{Simulation} or a new lambda compiles a
 \code{NaN} in the reduced model & The salt is exhausted. Lower the current or use a finer \code{electrolyte\_pts} \\ \addlinespace
 The estimated state of charge jumps when the current changes & \code{update} received the new instead of the old current \\ \addlinespace
 The estimate drifts at high current & Error of the reduced model. Increase \code{model\_voltage\_std} or correct the estimate in rest periods \\ \addlinespace
+acados: ``\code{ext\_fun\_compile\_flags} has been removed'' & acados is newer than v0.5.5. Install pylionsimba from the repository, or use acados v0.5.1 \\ \addlinespace
 acados: ``libacados.so not found'' & Set \code{LD\_LIBRARY\_PATH}, see Section~\ref{sec:acados} \\ \addlinespace
 Two acados controllers disturb each other & Give each its own \code{code\_directory} \\ \addlinespace
 The float filter is very slow on the target & Use the two compiler options of Section~\ref{sec:float} \\

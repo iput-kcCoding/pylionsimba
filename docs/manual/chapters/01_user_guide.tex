@@ -126,6 +126,9 @@ export ACADOS_SOURCE_DIR=$(realpath ..)
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$ACADOS_SOURCE_DIR/lib
 \end{lstlisting}
 
+Newer versions of acados work too: the commit \code{5dce121} of 1 January 2027 was tested, in which the options for the generated code have
+moved. Release 0.1.0 on PyPI does not support it yet, but the repository does.
+
 acados also needs the program \code{t\_renderer}. Its Python interface offers to download it at the first
 use. The results in this manual use commit \code{48e223e} of a fork of acados with CasADi 3.8.1. acados warns
 that it is not tested with this version of CasADi; the cross-check of Chapter~\ref{ch:validation} found
