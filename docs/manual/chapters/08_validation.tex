@@ -7,6 +7,7 @@
 \thead Check & \sffamily Result \\ \midrule
 Residuals against the original file \code{batteryModel.m}, run in GNU Octave 8.4 & 15 of 15 configurations agree within $10^{-9}$ (relative) \\
 Trajectories of \code{batteryModel.m}, integrated by Octave, 6 cases & Voltage within \SI{0.1}{\micro V} \\
+Complete function \code{startSimulation.m} of LIONSIMBA in MATLAB, 6 cases & Voltage within \SI{9}{\micro V}, Table~\ref{tab:matlab} \\
 DFN model of PyBaMM, corrected equations & Differences fall in proportion to the node width, Table~\ref{tab:pybamm} \\
 Energy balance & Heat converges to the electrical loss minus the stored power \\
 acados against IPOPT, same problem & Currents within \SI{0.01}{A.m^{-2}} \\
@@ -14,10 +15,25 @@ C code against Python & State of charge within \num{2e-15} (double), \num{3e-5} 
 \end{manualtable}
 
 \begin{warningbox}
-\textbf{Not validated:} the complete function \code{startSimulation.m} in MATLAB, measurements of a real cell, and execution on a
+\textbf{Not validated:} measurements of a real cell, and execution on a
 microcontroller. The agreement with LIONSIMBA and PyBaMM shows that the equations are solved correctly. It does not show that they
 describe your cell.
 \end{warningbox}
+
+\section{Comparison with LIONSIMBA in MATLAB}
+
+The original toolbox and pylionsimba simulated six cases with a tolerance of $10^{-8}$ and the default
+\code{"MATLAB quirks": "true"}. Table~\ref{tab:matlab} compares the voltages every \SI{30}{s}. Temperatures and concentrations were not compared.
+
+\begin{manualtable}{P{0.42\textwidth}P{0.16\textwidth}P{0.13\textwidth}L}{Largest difference of the voltage between LIONSIMBA in MATLAB and pylionsimba.}{tab:matlab}
+\thead Case & \sffamily Current [\si{A.m^{-2}}] & \sffamily Time [s] & \sffamily Difference [\si{\micro V}] \\ \midrule
+Temperature in all layers & $-30$ & 2700 & 6.59 \\
+Constant temperature & $-30$ & 2700 & 8.52 \\
+One temperature, charge & 30 & 1800 & 2.35 \\
+Quartic profile in the particles & $-60$ & 900 & 2.90 \\
+Fickian diffusion in the particles & $-30$ & 2700 & 5.34 \\
+Surface film, charge & 30 & 1800 & 0.94 \\
+\end{manualtable}
 
 \section{Comparison with PyBaMM}
 
@@ -67,5 +83,5 @@ python validation/run_validation.py    # writes validation/results/*.csv, needs 
 python validation/embedded_footprint.py   # needs arm-none-eabi-gcc
 \end{lstlisting}
 
-To compare with MATLAB, run \code{export\_reference.m} in the folder \code{validation/matlab} with LIONSIMBA and sundialsTB installed, and pass
-the file to \code{compare\_with\_matlab.py}. The MATLAB script has not been tested.
+To repeat the comparison with MATLAB, run \code{export\_reference.m} in the folder \code{validation/matlab} with LIONSIMBA and sundialsTB installed, and pass
+the file to \code{compare\_with\_matlab.py}.

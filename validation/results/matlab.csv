@@ -1,0 +1,7 @@
+case,voltage max error [uV]
+pde_1C,6.59
+isothermal_1C,8.52
+lumped_charge,2.35
+polynomial_2C,2.90
+fick_1C,5.34
+ageing_charge,0.94

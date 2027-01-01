@@ -1,7 +1,6 @@
 % Run the ORIGINAL LIONSIMBA toolbox (startSimulation.m) and store reference
 % trajectories for compare_with_matlab.py. Needs MATLAB, sundialsTB and CasADi,
-% as LIONSIMBA itself does. This script has not been run by the authors of the
-% Python port, because no MATLAB was available to them.
+% as LIONSIMBA itself does. Results are in validation/results/matlab.csv.
 %
 % Usage: export_reference('<LIONSIMBA dir>', 'matlab_reference.mat')
 function export_reference(lionsimba_dir, output_file)

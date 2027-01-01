@@ -3,9 +3,9 @@ This appendix states what was executed, with which versions, and what remains op
 \section{Versions}
 \begin{center}\small\begin{tabularx}{\linewidth}{@{}P{42mm}L@{}}\toprule
 pylionsimba & 0.1.0\\
-LIONSIMBA & commit \code{d1cf29a}, read completely; \code{batteryModel.m} executed in GNU Octave\\
+LIONSIMBA & commit \code{d1cf29a}, read completely; \code{batteryModel.m} executed in GNU Octave, \code{startSimulation.m} in MATLAB\\
 Python & 3.12.3; NumPy 2.5.5, SciPy 1.18.1, CasADi 3.8.1, PyBaMM 26.12.1.0, Matplotlib 3.11.2\\
-acados & commit \code{48e223e}\\
+acados & commit \code{48e223e}; \cref{ch:charging,ch:solvers} repeated with \code{5dce121}\\
 Cross compiler, emulator & GCC 13.2.1 for \code{arm-none-eabi}; QEMU 8.2.2, machine \code{mps2-an500} with \code{-icount shift=0}\\
 Computer & Intel Xeon at 2.1\,GHz, virtual machine with 4 cores, Ubuntu 24.04\\\bottomrule
 \end{tabularx}\end{center}
@@ -15,14 +15,15 @@ Computer & Intel Xeon at 2.1\,GHz, virtual machine with 4 cores, Ubuntu 24.04\\\
 \item \textbf{Scripts.} \code{code/run_all.sh} ran without errors and wrote all figures, tables and numbers.
 \item \textbf{Equations.} See \cref{tab:verification} for the exact tests and \cref{tab:codes} for the comparison with PyBaMM.
 \item \textbf{Optimal control.} IPOPT and acados solve the same problem with the same result (\cref{ch:solvers}).
+\item \textbf{Version of acados.} With the newer commit the results of the closed loops are the same, except that the converged method has no failure and needs 20.2 instead of 20.9\,min in \cref{ch:solvers}.
 \item \textbf{C code.} The filter in C and in Python agree on the PC. The emulated Cortex-M7 gives the same state of charge in all six printed digits.
+\item \textbf{MATLAB.} Six complete simulations of LIONSIMBA agree with pylionsimba within 9\,\textmu V (\cref{ch:validation}). Only the voltage was compared.
 \item \textbf{References.} All entries with a DOI were looked up in Crossref.
 \end{itemize}
 
 \section{What was not checked}
 \begin{itemize}
 \item \textbf{Measurements.} No data of a real cell were used. Nothing in this book is a validated statement about a product.
-\item \textbf{MATLAB.} The complete simulations of LIONSIMBA were not run.
 \item \textbf{Hardware.} No microcontroller was used. Execution times on the target are estimates.
 \item \textbf{Parameters.} They are those of the example cell of LIONSIMBA. The balance of its electrodes is inconsistent by 10\,\% (\cref{ch:parameters}). The thermal values of the lumped model were not adapted.
 \item \textbf{Charging at 2C.} It serves to activate the limits. It is not a recommendation for any cell.
